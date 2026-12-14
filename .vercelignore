@@ -1,0 +1,10 @@
+# Never upload secrets — API keys are set in the Vercel dashboard instead
+.env
+.env.*
+!.env.example
+
+# Local build output and tools (Vercel builds its own)
+node_modules
+.next
+*.tsbuildinfo
+.github/modernize

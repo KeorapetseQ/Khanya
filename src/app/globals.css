@@ -1,0 +1,178 @@
+@import "tailwindcss";
+
+/* Dark mode is controlled by a "dark" class on <html> (set by the theme toggle). */
+@custom-variant dark (&:where(.dark, .dark *));
+
+/* ---------- Design tokens ---------- */
+:root {
+  --bg: #f7f8fc;
+  --surface: #ffffff;
+  --surface-2: #eef1f8;
+  --fg: #0b1230;
+  --muted: #4a5578;
+  --line: #dde3f0;
+  --link: #1f3fbf;
+  --glass: rgb(255 255 255 / 0.72);
+  --glow: rgb(251 191 36 / 0.45);
+  color-scheme: light;
+}
+
+.dark {
+  --bg: #060a1f;
+  --surface: #0e1535;
+  --surface-2: #161f48;
+  --fg: #eef1ff;
+  --muted: #a9b3d6;
+  --line: #243064;
+  --link: #a8bbff;
+  --glass: rgb(14 21 53 / 0.68);
+  --glow: rgb(251 191 36 / 0.3);
+  color-scheme: dark;
+}
+
+@theme inline {
+  --font-sans: var(--font-geist-sans);
+  --font-mono: var(--font-geist-mono);
+  --font-display: var(--font-bricolage);
+
+  --color-bg: var(--bg);
+  --color-surface: var(--surface);
+  --color-surface-2: var(--surface-2);
+  --color-fg: var(--fg);
+  --color-muted: var(--muted);
+  --color-line: var(--line);
+  --color-link: var(--link);
+  --color-glass: var(--glass);
+
+  /* Lesotho flag inspired palette + sunrise gold */
+  --color-brand-50: #eef2ff;
+  --color-brand-100: #dfe6ff;
+  --color-brand-300: #a8bbff;
+  --color-brand-500: #3d5ce0;
+  --color-brand-600: #1f3fbf;
+  --color-brand-700: #00209f;
+  --color-brand-800: #001a80;
+  --color-brand-950: #060a1f;
+  --color-leaf-400: #34d17f;
+  --color-leaf-500: #12b060;
+  --color-leaf-600: #009543;
+  --color-leaf-700: #007a37;
+  --color-sun-200: #fde68a;
+  --color-sun-300: #fcd34d;
+  --color-sun-400: #fbbf24;
+  --color-sun-500: #f59e0b;
+  --color-ember-500: #f97316;
+
+  --animate-aurora: aurora 18s ease-in-out infinite alternate;
+  --animate-float: float 7s ease-in-out infinite;
+  --animate-marquee: marquee 45s linear infinite;
+}
+
+/* Moves a track containing two identical copies of a list by half its width = seamless loop */
+@keyframes marquee {
+  from {
+    transform: translate3d(0, 0, 0);
+  }
+  to {
+    transform: translate3d(-50%, 0, 0);
+  }
+}
+
+@keyframes aurora {
+  0% {
+    transform: translate3d(-8%, -4%, 0) rotate(0deg) scale(1);
+  }
+  50% {
+    transform: translate3d(6%, 4%, 0) rotate(8deg) scale(1.08);
+  }
+  100% {
+    transform: translate3d(-4%, 6%, 0) rotate(-6deg) scale(1.02);
+  }
+}
+
+@keyframes float {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(-10px);
+  }
+}
+
+html {
+  -webkit-text-size-adjust: 100%;
+  scroll-behavior: smooth;
+}
+
+body {
+  background: var(--bg);
+  color: var(--fg);
+}
+
+/* Glassmorphism surface */
+@utility glass {
+  background: var(--glass);
+  backdrop-filter: blur(16px) saturate(160%);
+  -webkit-backdrop-filter: blur(16px) saturate(160%);
+}
+
+/* Gradient text in sunrise colours */
+/* Deeper tones on light backgrounds for contrast; bright tones on dark ones */
+.text-sunrise {
+  background-image: linear-gradient(100deg, #d97706 0%, #ea580c 55%, #c2410c 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+.dark .text-sunrise,
+.on-dark .text-sunrise {
+  background-image: linear-gradient(100deg, #fde68a 0%, #fbbf24 35%, #f97316 70%, #fbbf24 100%);
+}
+
+/* Hide scrollbar for carousels (still scrollable by touch, wheel and keyboard) */
+@utility no-scrollbar {
+  scrollbar-width: none;
+  &::-webkit-scrollbar {
+    display: none;
+  }
+}
+
+/* Clear, visible keyboard focus everywhere */
+:focus-visible {
+  outline: 3px solid var(--color-sun-400);
+  outline-offset: 3px;
+  border-radius: 6px;
+}
+
+/* Theme switch: circular reveal using the View Transitions API (see ThemeToggle) */
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation: none;
+  mix-blend-mode: normal;
+}
+
+/* Fallback smooth colour change when View Transitions are not supported */
+.theme-fade,
+.theme-fade *,
+.theme-fade *::before,
+.theme-fade *::after {
+  transition:
+    background-color 450ms ease,
+    border-color 450ms ease,
+    color 450ms ease,
+    fill 450ms ease !important;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
