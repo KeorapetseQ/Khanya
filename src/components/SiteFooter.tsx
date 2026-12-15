@@ -7,7 +7,7 @@ export function SiteFooter() {
   const all: SiteImage[] = Object.values(images);
   const credits = [...new Map(all.map((i) => [i.credit, { url: i.sourceUrl, license: i.license }])).entries()];
   return (
-    <footer className="relative mt-24 overflow-hidden border-t border-line bg-surface">
+    <footer className="relative mt-24 overflow-hidden border-t border-line bg-surface pb-24">
       <div aria-hidden="true" className="pointer-events-none absolute -top-40 left-1/2 h-80 w-[40rem] -translate-x-1/2 rounded-full bg-sun-400/20 blur-3xl" />
       <div className="relative mx-auto grid max-w-6xl gap-10 px-4 py-14 sm:px-6 md:grid-cols-[1.4fr_1fr_1fr]">
         <div>
