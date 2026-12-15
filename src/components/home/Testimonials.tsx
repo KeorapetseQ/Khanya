@@ -25,18 +25,11 @@ export function Testimonials() {
                 <blockquote className="-mt-4 flex-1 text-lg leading-relaxed text-fg">{t.quote}</blockquote>
                 <figcaption className="mt-6 flex items-center gap-3">
                   <span aria-hidden="true" className="flex h-11 w-11 items-center justify-center rounded-full bg-gradient-to-br from-brand-600 to-leaf-600 font-bold text-white">
-                    {t.sample ? (
-                      <svg viewBox="0 0 24 24" className="h-5 w-5" fill="currentColor">
-                        <circle cx="12" cy="8" r="4" />
-                        <path d="M4 20c0-4 3.6-6 8-6s8 2 8 6z" />
-                      </svg>
-                    ) : (
-                      t.name
-                        .split(" ")
-                        .map((w) => w[0])
-                        .join("")
-                        .slice(0, 2)
-                    )}
+                    {t.name
+                      .split(" ")
+                      .map((w) => w[0])
+                      .join("")
+                      .slice(0, 2)}
                   </span>
                   <span>
                     <span className="block font-bold text-fg">{t.name}</span>
