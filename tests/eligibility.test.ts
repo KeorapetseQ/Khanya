@@ -161,6 +161,37 @@ describe("official requirements", () => {
     expect(evaluateCourse(results({ "English Language": "D", a: "C", b: "C", c: "C", d: "C", e: "D" }), llb).status).not.toBe("eligible");
   });
 
+  it("NUL Nursing (2027/2028): B in a science and a total point score of 9 or lower", () => {
+    const nursing = byId("nul-bsc-nursing-midwifery");
+    // Maths B(3) + Biology B(3) + English B(3) = 9
+    const ok = results({ Mathematics: "B", Biology: "B", "English Language": "B", Sesotho: "C", History: "D", Geography: "D" });
+    expect(evaluateCourse(ok, nursing).status).toBe("eligible");
+    // Meets every grade minimum, but Maths C(4) + Biology B(3) + English C(4) = 11
+    const minimum = results({ Mathematics: "C", Biology: "B", "English Language": "C", Sesotho: "C", History: "D", Geography: "D" });
+    const ev = evaluateCourse(minimum, nursing);
+    expect(ev.gaps).toEqual([
+      { kind: "points", max: 9, current: 11, label: "Mathematics, one science and a second science or English", steps: 2 },
+    ]);
+    expect(describeGap(ev.gaps[0])).toMatch(/point score .* is 11 — it must be 9 or lower/);
+    // A second science counts instead of English when it is better: C(4) + B(3) + A(2) = 9
+    const twoSciences = results({ Mathematics: "C", Biology: "B", "Physical Science": "A", "English Language": "C", Sesotho: "D", History: "D" });
+    expect(evaluateCourse(twoSciences, nursing).status).toBe("eligible");
+  });
+
+  it("NUL BSc Physical Education and Sport: D Maths, C science, D English, C in three others", () => {
+    const pes = byId("nul-bsc-physical-education-sport");
+    const ok = results({ Mathematics: "D", Biology: "C", "English Language": "D", "Physical Education": "C", Sesotho: "C", History: "C" });
+    expect(evaluateCourse(ok, pes).status).toBe("eligible");
+    const twoOthers = results({ Mathematics: "D", Biology: "C", "English Language": "D", "Physical Education": "C", Sesotho: "C", History: "D" });
+    expect(evaluateCourse(twoOthers, pes).status).toBe("almost");
+  });
+
+  it("NUL BA Business and Entrepreneurship (2027/2028) accepts a D in Mathematics", () => {
+    const ba = byId("nul-iems-ba-business-entrepreneurship");
+    const s = results({ "English Language": "C", Mathematics: "D", Accounting: "C", Economics: "C", Sesotho: "C", History: "D" });
+    expect(evaluateCourse(s, ba).status).toBe("eligible");
+  });
+
   it("LP Diploma in Civil Engineering: C Maths, C Physical Science, D English", () => {
     const civil = byId("lp-dip-civil-engineering");
     const s = results({ Mathematics: "C", "Physical Science": "C", "English Language": "D", a: "E", b: "E", c: "E" });

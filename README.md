@@ -123,6 +123,7 @@ All types live in [`src/lib/types.ts`](src/lib/types.ts).
     { grade: "D", count: 6 },                                  // "D in the remaining subjects"
   ],
   maxAPS: 26,          // optional: NUL Admission Points Score limit (lower is better)
+  maxPoints: { max, slots, label }, // optional: points limit over named subjects (NUL Nursing)
   conditions: [ ... ], // things Khanya can't check: portfolio, interview, psychometric test, ranking
 }
 ```
@@ -135,7 +136,7 @@ All types live in [`src/lib/types.ts`](src/lib/types.ts).
 
 | Institution | Source | Programmes |
 | ----------- | ------ | ---------- |
-| National University of Lesotho | [Undergraduate Prospectus 2024/2025](https://www.nul.ls/wp-content/uploads/2024/02/Printable-Undergraduate-PROSPECTUS-2024-2025.pdf) + faculty pages on nul.ls | 42 direct-entry programmes |
+| National University of Lesotho | [Undergraduate Prospectus 2027/2028](https://nul.ls/download/prospectus-2027-2028/), [applications notice](https://nul.ls/download/2027-2028-applications-notice/) (closes 18 March 2027) + faculty pages on nul.ls | 39 direct-entry programmes |
 | Lerotholi Polytechnic | [Prospectus 2026](https://www.lp.ac.ls/wp-content/uploads/2026/01/2026-LP-PROSPECTUS.pdf) | 23 programmes |
 | Lesotho College of Education | [Programmes Brochure 2026](https://www.lce.ac.ls/Docs/2026/Brochure%20LCE.pdf) | 8 programmes |
 | National Health Training College | Programme pages on [nhtc.ac.ls](https://www.nhtc.ac.ls/programmes) | 7 pre-service programmes |
@@ -159,7 +160,7 @@ Grades are mapped to points in [`src/config/grades.ts`](src/config/grades.ts) (u
 |----|---|---|---|---|---|---|---|---|
 | 8  | 7 | 6 | 5 | 4 | 3 | 2 | 1 | 0 |
 
-NUL's **Admission Points Score (APS)** uses its own scale from the prospectus (section 1.12.2): A\*=1, A=2, B=3, C=4, D=5, E=6, F=7, G=8, added up over the best six subjects — **lower is better** (e.g. "APS not exceeding 26").
+NUL's **Admission Points Score (APS)** uses its own scale from the prospectus (2027/2028, section 3): A\*=1, A=2, B=3, C=4, D=5, E=6, F=7, G=8, added up over the best six subjects — **lower is better** (e.g. "APS not exceeding 26").
 
 ### Eligibility
 
@@ -168,7 +169,8 @@ For each course, the engine ([`src/lib/eligibility.ts`](src/lib/eligibility.ts))
 1. the number of LGCSE subjects written
 2. each required subject and its minimum grade (alternatives allowed, e.g. "Biology or Physical Science")
 3. each subject count, e.g. "C or better in 4 subjects" (optionally not counting some subjects)
-4. the NUL APS limit, if the programme has one
+4. the NUL APS limit, if the programme has one (NUL's 2027/2028 prospectus sets APS 26 or lower for every bachelor's degree)
+5. a points limit over a few named subjects, if the programme has one (e.g. NUL Nursing: a total point score of 9 or lower in Mathematics, one science and a second science or English)
 
 A course is **eligible** if all checks pass. It is **almost eligible** if the student misses by at most 2 grade steps in total, across at most 2 requirements, and has taken all the required subjects. These limits are set in `grades.ts`.
 

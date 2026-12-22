@@ -29,6 +29,7 @@ export function exceedScore(evaluation: CourseEvaluation): number {
   const parts: number[] = evaluation.surplus.subjects.map((s) => Math.min(1, s / 3));
   for (const c of evaluation.surplus.counts) parts.push(Math.min(1, c / 3));
   if (evaluation.surplus.aps !== null) parts.push(Math.min(1, evaluation.surplus.aps / 8));
+  if (evaluation.surplus.points !== undefined) parts.push(Math.min(1, evaluation.surplus.points / 3));
   if (parts.length === 0) return 0;
   return parts.reduce((a, b) => a + b, 0) / parts.length;
 }

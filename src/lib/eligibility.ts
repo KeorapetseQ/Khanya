@@ -3,7 +3,7 @@
  * as published by the institution. Everything here is a pure function (easy to unit test).
  */
 import { ALMOST_MAX_GAPS, ALMOST_MAX_STEPS, APS_POINTS, GRADE_POINTS, type Grade } from "@/config/grades";
-import type { Course, EntryRequirements, Institution, StudentResult, SubjectRequirement } from "./types";
+import type { Course, EntryRequirements, Institution, PointScoreLimit, StudentResult, SubjectRequirement } from "./types";
 
 export type Gap =
   | {
@@ -15,7 +15,8 @@ export type Gap =
     }
   | { kind: "count"; grade: Grade; required: number; current: number; excluding?: string[]; steps: number }
   | { kind: "subjects"; required: number; current: number; steps: number }
-  | { kind: "aps"; max: number; current: number; steps: number };
+  | { kind: "aps"; max: number; current: number; steps: number }
+  | { kind: "points"; max: number; current: number | null; label: string; steps: number };
 
 /** unknown = the institution does not publish requirements, so Khanya can't check. */
 export type EligibilityStatus = "eligible" | "almost" | "not" | "unknown";
@@ -25,7 +26,7 @@ export interface CourseEvaluation {
   status: EligibilityStatus;
   gaps: Gap[];
   /** How far above the minimum the student is (used for ranking). */
-  surplus: { subjects: number[]; counts: number[]; aps: number | null };
+  surplus: { subjects: number[]; counts: number[]; aps: number | null; points?: number };
 }
 
 /** Normalise subject names so small spelling differences still match. */
@@ -73,6 +74,31 @@ export function apsScore(grades: Map<string, Grade>, subjects = 6): number | nul
   const pts = [...grades.values()].map((g) => APS_POINTS[g]).sort((a, b) => a - b);
   if (pts.length < subjects) return null;
   return pts.slice(0, subjects).reduce((s, p) => s + p, 0);
+}
+
+/**
+ * Lowest possible total points (A*=1 … G=8) filling every slot with a different subject the student took.
+ * null = at least one slot can't be filled.
+ */
+export function pointScore(grades: Map<string, Grade>, slots: string[][]): number | null {
+  let best: number | null = null;
+  const used = new Set<string>();
+  const fill = (i: number, total: number) => {
+    if (i === slots.length) {
+      if (best === null || total < best) best = total;
+      return;
+    }
+    for (const option of slots[i]) {
+      const key = normaliseSubject(option);
+      const g = grades.get(key);
+      if (!g || used.has(key)) continue;
+      used.add(key);
+      fill(i + 1, total + APS_POINTS[g]);
+      used.delete(key);
+    }
+  };
+  fill(0, 0);
+  return best;
 }
 
 export function evaluateCourse(results: StudentResult[], course: Course): CourseEvaluation {
@@ -130,11 +156,25 @@ export function checkRequirements(grades: Map<string, Grade>, req: EntryRequirem
     }
   }
 
+  let pointsSurplus: number | undefined;
+  if (req.maxPoints) {
+    const p = checkPoints(grades, req.maxPoints);
+    if (p.gap) gaps.push(p.gap);
+    else pointsSurplus = p.surplus;
+  }
+
   return {
     status: statusFromGaps(gaps),
     gaps,
-    surplus: { subjects: subjectSurplus, counts: countSurplus, aps: apsSurplus },
+    surplus: { subjects: subjectSurplus, counts: countSurplus, aps: apsSurplus, ...(pointsSurplus !== undefined ? { points: pointsSurplus } : {}) },
   };
+}
+
+function checkPoints(grades: Map<string, Grade>, limit: PointScoreLimit): { gap?: Gap; surplus?: number } {
+  const current = pointScore(grades, limit.slots);
+  if (current === null) return { gap: { kind: "points", max: limit.max, current: null, label: limit.label, steps: Infinity } };
+  if (current > limit.max) return { gap: { kind: "points", max: limit.max, current, label: limit.label, steps: current - limit.max } };
+  return { surplus: limit.max - current };
 }
 
 export function statusFromGaps(gaps: Gap[]): EligibilityStatus {
@@ -193,6 +233,10 @@ export function describeGap(gap: Gap): string {
       return `You need to have written at least ${gap.required} LGCSE subjects — you entered ${gap.current}`;
     case "aps":
       return `Your APS (best six subjects) is ${gap.current} — it must be ${gap.max} or lower`;
+    case "points":
+      return gap.current === null
+        ? `You need results in ${gap.label} to work out the point score (it must be ${gap.max} or lower)`
+        : `Your point score in ${gap.label} is ${gap.current} — it must be ${gap.max} or lower`;
   }
 }
 
@@ -202,5 +246,6 @@ export function summariseRequirements(req: EntryRequirements): string {
   for (const s of req.required) parts.push(`${subjectLabel(s)} ${s.minGrade}+`);
   for (const gc of req.gradeCounts) parts.push(`${gc.count} ${countLabel(gc)}`);
   if (req.maxAPS !== undefined) parts.push(`APS ${req.maxAPS} or lower`);
+  if (req.maxPoints) parts.push(`point score in ${req.maxPoints.label} ${req.maxPoints.max} or lower`);
   return parts.join(" · ");
 }

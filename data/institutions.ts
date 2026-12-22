@@ -12,18 +12,22 @@ export const institutions: Institution[] = [
     type: "University",
     location: "Roma, Maseru District",
     website: "https://www.nul.ls",
-    contacts: { phone: "+266 2234 0601", email: "info@nul.ls" },
+    contacts: { phone: "+266 2234 0601 (ext. 3808 / 3809 / 3846)", email: "admissions@nul.ls", address: "Admissions Secretary, P.O. Roma 180" },
     applicationDates: {
-      note: "NUL published its 2027/2028 application requirements and applications notice in December 2026 (see Downloads on nul.ls). You need two academic reference forms, certified results, ID and a passport photo.",
+      opens: "18 December 2026 (2027/2028 intake)",
+      closes: "Thursday, 18 March 2027",
+      note: "Applications are online only — no manual applications. You need proof of payment of the application fee, two academic reference forms (from nul.ls) stamped by your school, certified copies of your results, a certified copy of your ID or passport, and an active personal email address.",
     },
     fees: {
-      summary: "Application fee: M350 (local), M450 (international)",
+      summary: "Application fee: M500 (local), M650 (international), paid into Standard Lesotho Bank 9080001407356",
       note: "Most local students are funded by the NMDS loan bursary, which has used a quota system since 2010. Tuition is in NUL's fee-structure circular on nul.ls.",
     },
     description:
       "Lesotho's national university, in Roma, with seven faculties — Agriculture, Education, Health Sciences, Humanities, Law, Science and Technology, and Social Sciences — and the Institute of Extra-Mural Studies (part-time programmes).",
     sources: [
-      { label: "NUL Undergraduate Prospectus 2024/2025", url: "https://www.nul.ls/wp-content/uploads/2024/02/Printable-Undergraduate-PROSPECTUS-2024-2025.pdf" },
+      { label: "NUL Undergraduate Prospectus 2027/2028", url: "https://nul.ls/download/prospectus-2027-2028/" },
+      { label: "NUL Public Notice: 2027/2028 undergraduate applications (18 Dec 2026)", url: "https://nul.ls/download/2027-2028-applications-notice/" },
+      { label: "NUL Application Requirements 2027/2028", url: "https://nul.ls/download/application-requirements-2027-2028/" },
       { label: "nul.ls", url: "https://www.nul.ls" },
     ],
     verify: false,

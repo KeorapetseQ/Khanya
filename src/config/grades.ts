@@ -39,7 +39,7 @@ export const GRADE_PERCENT: Record<Grade, number> = {
 };
 
 /**
- * NUL Admission Points Score (APS) scale, from the NUL Undergraduate Prospectus 2024/2025 (section 1.12.2).
+ * NUL Admission Points Score (APS) scale, from the NUL Undergraduate Prospectus 2027/2028 (section 3).
  * APS = sum over the best six subjects. LOWER is better (e.g. "APS not exceeding 26").
  * U is not on NUL's table; it is given 9 so it never helps.
  */

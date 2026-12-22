@@ -24,8 +24,8 @@ import type {
 
 // ---------------- Sources ----------------
 const NUL: Source = {
-  label: "NUL Undergraduate Prospectus 2024/2025",
-  url: "https://www.nul.ls/wp-content/uploads/2024/02/Printable-Undergraduate-PROSPECTUS-2024-2025.pdf",
+  label: "NUL Undergraduate Prospectus 2027/2028",
+  url: "https://nul.ls/download/prospectus-2027-2028/",
 };
 const NUL_HEALTH_PAGE = "https://nul.ls/faculty-of-health-sciences/academic-programmes/";
 const LP: Source = { label: "Lerotholi Polytechnic Prospectus 2026", url: "https://www.lp.ac.ls/wp-content/uploads/2026/01/2026-LP-PROSPECTUS.pdf" };
@@ -95,73 +95,80 @@ const SCI_KEY = "Physical Science|Combined Science";
 const BIO_KEY = "Biology|Combined Science";
 
 // =====================================================================
-// NATIONAL UNIVERSITY OF LESOTHO (NUL) — Undergraduate Prospectus 2024/2025
+// NATIONAL UNIVERSITY OF LESOTHO (NUL) — Undergraduate Prospectus 2027/2028
+// General rule for every bachelor's degree (section 3): six subjects, C or better in four including
+// English Language, D or better in the other two, and an APS not exceeding 26. Faculty rules below
+// replace the subject part where they differ.
 // =====================================================================
 
-/** Faculty of Agriculture: same direct-entry rule for every BSc (prospectus section 2). */
-const NUL_AGRI = req(6, [MATH("C"), ENG("D"), ANY(BIO_OR_PHYS, "C")], [AT("C", 3, ["English Language"]), AT("D", 6)], {
-  conditions: [
-    "Applicants are ranked for admission; Agriculture, Food and Nutrition, Fashion and Fabrics or Travel and Tourism may count as a second science for ranking.",
-  ],
-});
-const NUL_AGRI_TEXT =
-  "6 LGCSE subjects; C or better in Mathematics; D or better in English Language; C or better in Biology or Physical Science; C in one other subject; D in two other subjects.";
-
-/** "C in four subjects including English, D in the remaining two" — used across many NUL degrees. */
-const NUL_FOUR_C = req(6, [ENG("C")], [AT("C", 4), AT("D", 6)]);
-const NUL_FOUR_C_TEXT = "6 LGCSE subjects; C or better in at least 4 subjects including English Language; D or better in the other 2.";
-
-const NUL_FOUR_C_MATH = req(6, [ENG("C"), MATH("C")], [AT("C", 4), AT("D", 6)]);
-const NUL_FOUR_C_MATH_TEXT =
-  "6 LGCSE subjects; C or better in 4 subjects including English Language and Mathematics; D or better in the other 2.";
-
-/** Health Sciences: C in Maths, Biology or Physical Science, English and one other; D in two others. */
-const NUL_HEALTH = (maths: Grade, conditions?: string[]) =>
-  req(6, [MATH(maths), ANY(BIO_OR_PHYS, "C"), ENG("C")], [AT("C", 4), AT("D", 6)], conditions ? { conditions } : {});
-const NUL_HEALTH_TEXT = (maths: Grade) =>
-  `6 LGCSE subjects; ${maths} or better in Mathematics; C or better in Biology or Physical Science; C or better in English Language; C in one other subject; D in two other subjects.`;
+/** Bachelor's degrees: the prospectus's university-wide APS limit. */
+const NUL_DEGREE_APS = 26;
+const deg = (r: EntryRequirements): EntryRequirements => ({ ...r, maxAPS: NUL_DEGREE_APS });
+const APS_TEXT = " APS not exceeding 26 (NUL rule for all bachelor's degrees).";
 
 const NUL_SCIENCE_RANKING =
-  "Applicants are ranked by points in Mathematics, one science, and a second science or English (whichever is better).";
+  "Applicants are ranked by points in Mathematics, one science, and a second science or English (whichever is better); ties are broken by APS.";
+
+/** Faculty of Agriculture: direct entry into Year 1. */
+const NUL_AGRI = deg(
+  req(6, [MATH("C"), ENG("D"), ANY(NUL_SCIENCE, "C")], [AT("C", 4, ["English Language"]), AT("D", 6)], {
+    conditions: [
+      "Applicants are ranked by points in Mathematics, one science, and another science, English Language or Agriculture (whichever is better).",
+    ],
+  }),
+);
+const NUL_AGRI_TEXT =
+  "6 LGCSE subjects; C or better in Mathematics; D or better in English Language; C or better in Biology, Physical Science or another recognised science; C in two other subjects; D in the remaining one." +
+  APS_TEXT;
+
+/** "C in four subjects including English, D in the remaining two" — used across many NUL degrees. */
+const NUL_FOUR_C = deg(req(6, [ENG("C")], [AT("C", 4), AT("D", 6)]));
+const NUL_FOUR_C_TEXT = "6 LGCSE subjects; C or better in at least 4 subjects including English Language; D or better in the other 2." + APS_TEXT;
+
+const NUL_FOUR_C_MATH = deg(req(6, [ENG("C"), MATH("C")], [AT("C", 4), AT("D", 6)]));
+const NUL_FOUR_C_MATH_TEXT =
+  "6 LGCSE subjects; C or better in 4 subjects including English Language and Mathematics; D or better in the other 2." + APS_TEXT;
+
+/** Health Sciences: Maths, a science and English at the given grades, C in one other, D in two others. */
+const NUL_HEALTH = (maths: Grade, science: Grade, extra: Partial<EntryRequirements> = {}) =>
+  deg(req(6, [MATH(maths), ANY(NUL_SCIENCE, science), ENG("C")], [AT("C", 4), AT("D", 6)], { conditions: [NUL_SCIENCE_RANKING], ...extra }));
+const NUL_HEALTH_TEXT = (maths: Grade, science: Grade) =>
+  `6 LGCSE subjects; ${maths} or better in Mathematics; ${science} or better in Biology, Physical Science or another recognised science; C or better in English Language; C in one other subject; D in two other subjects.` +
+  APS_TEXT;
+
+const NUL_BED_CONDITIONS = [
+  "Business Education and Economics Education specialisations need C or better in Mathematics.",
+  "English Language Education specialisation needs B or better in English Language.",
+];
 
 const nulCourses: Course[] = [
-  // ---- Faculty of Agriculture ----
-  ...(
-    [
-      ["bsc-agriculture", "Bachelor of Science in Agriculture"],
-      ["bsc-agric-economics", "BSc in Agriculture (Agricultural Economics)"],
-      ["bsc-agric-extension", "BSc in Agriculture (Agricultural Extension)"],
-      ["bsc-animal-science", "BSc in Agriculture (Animal Science)"],
-      ["bsc-crop-science", "BSc in Agriculture (Crop Science)"],
-      ["bsc-soil-science", "BSc in Agriculture (Soil Science)"],
-      ["bsc-range-resources", "BSc in Range Resources and Ecology Management"],
-    ] as const
-  ).map(([slug, name]) =>
-    course({
-      inst: "nul",
-      slug,
-      name,
-      faculty: "Agriculture",
-      qualification: "Degree",
-      duration: "4 years",
-      requirements: NUL_AGRI,
-      text: NUL_AGRI_TEXT,
-      key: ["Agriculture", "Biology|Physical Science", "Mathematics"],
-      interests: ["agriculture", "science"],
-      source: NUL,
-    }),
-  ),
+  // ---- Faculty of Agriculture (direct entry: two programmes) ----
   course({
     inst: "nul",
-    slug: "bsc-consumer-sciences",
-    name: "Bachelor of Science in Consumer Sciences",
+    slug: "bsc-agriculture",
+    name: "Bachelor of Science in Agriculture",
     faculty: "Agriculture",
     qualification: "Degree",
     duration: "4 years",
     requirements: NUL_AGRI,
     text: NUL_AGRI_TEXT,
-    key: ["Food and Nutrition|Fashion and Fabrics", "Biology|Physical Science", "Mathematics"],
-    interests: ["agriculture", "hospitality-tourism", "science"],
+    key: ["Agriculture", "Biology|Physical Science", "Mathematics"],
+    interests: ["agriculture", "science"],
+    source: NUL,
+    notes:
+      "The Faculty also offers Agricultural Extension, Animal Science, Crop Science, Soil Science, Range Resources and Ecology Management, and Consumer Science — the 2027/2028 prospectus lists these for Year 2 entry with a relevant diploma.",
+  }),
+  course({
+    inst: "nul",
+    slug: "bsc-agric-economics",
+    name: "BSc in Agriculture (Agricultural Economics)",
+    faculty: "Agriculture",
+    qualification: "Degree",
+    duration: "4 years",
+    requirements: NUL_AGRI,
+    text: NUL_AGRI_TEXT,
+    key: ["Agriculture", "Mathematics", "Economics"],
+    interests: ["agriculture", "business"],
     source: NUL,
   }),
 
@@ -173,7 +180,7 @@ const nulCourses: Course[] = [
     faculty: "Education",
     qualification: "Degree",
     duration: "4 years",
-    requirements: { ...NUL_FOUR_C, conditions: ["Business Education specialisation needs C or better in Mathematics.", "English Language Education specialisation needs B or better in English Language."] },
+    requirements: { ...NUL_FOUR_C, conditions: NUL_BED_CONDITIONS },
     text: NUL_FOUR_C_TEXT,
     key: ["English Language", "Mathematics|Sesotho"],
     interests: ["education"],
@@ -182,11 +189,11 @@ const nulCourses: Course[] = [
   course({
     inst: "nul",
     slug: "bed-special",
-    name: "Bachelor of Special Education",
+    name: "Bachelor of Education in Special Education",
     faculty: "Education",
     qualification: "Degree",
     duration: "4 years",
-    requirements: { ...NUL_FOUR_C, conditions: ["Business Education specialisation needs C or better in Mathematics.", "English Language Education specialisation needs B or better in English Language."] },
+    requirements: { ...NUL_FOUR_C, conditions: [NUL_BED_CONDITIONS[1], "To major in special education you take a special education course in Year 1."] },
     text: NUL_FOUR_C_TEXT,
     key: ["English Language", "Sesotho"],
     interests: ["education", "social-sciences"],
@@ -195,14 +202,35 @@ const nulCourses: Course[] = [
   course({
     inst: "nul",
     slug: "bsc-education",
-    name: "Bachelor of Science in Education",
+    name: "Bachelor of Science with Education",
     faculty: "Education",
     qualification: "Degree",
     duration: "4 years",
-    requirements: req(6, [MATH("B"), ANY(BIO_OR_PHYS, "C"), ENG("D")], [AT("C", 3, ["English Language"]), AT("D", 6)]),
-    text: "6 LGCSE subjects; B or better in Mathematics; C or better in Biology or Physical Science; D or better in English Language; C in one other subject; D in two other subjects.",
+    requirements: deg(req(6, [MATH("B"), ANY(NUL_SCIENCE, "C"), ENG("D")], [AT("C", 4, ["English Language"]), AT("D", 6)], { conditions: [NUL_SCIENCE_RANKING] })),
+    text:
+      "6 LGCSE subjects; B or better in Mathematics; C or better in Biology, Physical Science or another recognised science; D or better in English Language; C in two other subjects; D in the remaining one." +
+      APS_TEXT,
     key: ["Mathematics", SCI_KEY, BIO_KEY],
     interests: ["education", "science"],
+    source: NUL,
+  }),
+  course({
+    inst: "nul",
+    slug: "bsc-physical-education-sport",
+    name: "BSc in Physical Education and Sport",
+    faculty: "Education",
+    qualification: "Degree",
+    duration: "4 years",
+    requirements: deg(
+      req(6, [MATH("D"), ANY(NUL_SCIENCE, "C"), ENG("D")], [AT("C", 4, ["English Language", "Mathematics"]), AT("D", 6)], {
+        conditions: ["You must be certified medically fit to take part in physical activities.", NUL_SCIENCE_RANKING],
+      }),
+    ),
+    text:
+      "6 LGCSE subjects; D or better in Mathematics; C or better in Biology, Physical Science or another recognised science; D or better in English Language; C or better in three other subjects (Physical Education may count)." +
+      APS_TEXT,
+    key: ["Physical Education", BIO_KEY, "English Language"],
+    interests: ["education", "health"],
     source: NUL,
   }),
 
@@ -214,8 +242,20 @@ const nulCourses: Course[] = [
     faculty: "Health Sciences",
     qualification: "Degree",
     duration: "5 years",
-    requirements: NUL_HEALTH("C", [`NUL's Faculty of Health Sciences page says applicants must also sit for and pass a psychometric test (${NUL_HEALTH_PAGE}).`]),
-    text: NUL_HEALTH_TEXT("C"),
+    requirements: NUL_HEALTH("C", "B", {
+      maxPoints: {
+        max: 9,
+        slots: [["Mathematics"], NUL_SCIENCE, [...NUL_SCIENCE, "English Language"]],
+        label: "Mathematics, one science and a second science or English",
+      },
+      conditions: [
+        "The prospectus sets “a maximum total point score of 9”. Khanya works this out on NUL's point scale (A*=1 … G=8) using the ranking subjects: Mathematics, one science, and a second science or English (whichever is better). For example B, B, B = 9.",
+        `NUL's Faculty of Health Sciences page also says applicants must sit for and pass a psychometric test (${NUL_HEALTH_PAGE}).`,
+      ],
+    }),
+    text:
+      "6 LGCSE subjects; C or better in Mathematics; B or better in Biology, Physical Science or another recognised science; C or better in English Language; C in one other subject; D in two other subjects; a maximum total point score of 9." +
+      APS_TEXT,
     key: [BIO_KEY, "English Language", "Mathematics"],
     interests: ["health"],
     source: NUL,
@@ -227,8 +267,8 @@ const nulCourses: Course[] = [
     faculty: "Health Sciences",
     qualification: "Degree",
     duration: "5 years",
-    requirements: NUL_HEALTH("B", ["NUL offers a Mathematics Bridging Programme to applicants who meet all other requirements but have a C in Mathematics."]),
-    text: NUL_HEALTH_TEXT("B"),
+    requirements: NUL_HEALTH("B", "C"),
+    text: NUL_HEALTH_TEXT("B", "C"),
     key: ["Mathematics", SCI_KEY, BIO_KEY],
     interests: ["health", "science"],
     source: NUL,
@@ -240,8 +280,8 @@ const nulCourses: Course[] = [
     faculty: "Health Sciences",
     qualification: "Degree",
     duration: "4 years",
-    requirements: NUL_HEALTH("C"),
-    text: NUL_HEALTH_TEXT("C"),
+    requirements: NUL_HEALTH("C", "C"),
+    text: NUL_HEALTH_TEXT("C", "C"),
     key: [BIO_KEY, SCI_KEY, "Mathematics"],
     interests: ["health", "science"],
     source: NUL,
@@ -253,8 +293,8 @@ const nulCourses: Course[] = [
     faculty: "Health Sciences",
     qualification: "Degree",
     duration: "4 years",
-    requirements: NUL_HEALTH("C"),
-    text: NUL_HEALTH_TEXT("C"),
+    requirements: NUL_HEALTH("C", "C"),
+    text: NUL_HEALTH_TEXT("C", "C"),
     key: [BIO_KEY, "Food and Nutrition", "Mathematics"],
     interests: ["health", "science"],
     source: NUL,
@@ -263,7 +303,7 @@ const nulCourses: Course[] = [
   // ---- Faculty of Humanities ----
   ...(
     [
-      ["dip-spiritual-care", "Diploma in Spiritual Care and Counseling"],
+      ["dip-spiritual-care", "Diploma in Spiritual Care and Counselling"],
       ["dip-applied-philosophy", "Diploma in Applied Philosophy and Public Ethics"],
     ] as const
   ).map(([slug, name]) =>
@@ -281,71 +321,29 @@ const nulCourses: Course[] = [
       source: NUL,
     }),
   ),
-  course({
-    inst: "nul",
-    slug: "ba-humanities",
-    name: "Bachelor of Arts in Humanities",
-    faculty: "Humanities",
-    qualification: "Degree",
-    duration: "4 years",
-    requirements: NUL_FOUR_C,
-    text: NUL_FOUR_C_TEXT,
-    key: ["English Language", "Sesotho", "History|Literature in English"],
-    interests: ["humanities"],
-    source: NUL,
-  }),
-  course({
-    inst: "nul",
-    slug: "ba-spiritual-care",
-    name: "Bachelor of Arts in Spiritual Care and Counseling",
-    faculty: "Humanities",
-    qualification: "Degree",
-    duration: "4 years",
-    requirements: { ...NUL_FOUR_C, maxAPS: 26 },
-    text: `${NUL_FOUR_C_TEXT} APS not exceeding 26.`,
-    key: ["English Language", "Religious Studies"],
-    interests: ["humanities", "social-sciences"],
-    source: NUL,
-  }),
-  course({
-    inst: "nul",
-    slug: "ba-practical-philosophy",
-    name: "BA in Practical Philosophy and Applied Ethics",
-    faculty: "Humanities",
-    qualification: "Degree",
-    duration: "4 years",
-    requirements: NUL_FOUR_C,
-    text: NUL_FOUR_C_TEXT,
-    key: ["English Language", "Religious Studies|History"],
-    interests: ["humanities"],
-    source: NUL,
-  }),
-  course({
-    inst: "nul",
-    slug: "ba-library-information",
-    name: "BA in Library and Information Studies",
-    faculty: "Humanities",
-    qualification: "Degree",
-    duration: "4 years",
-    requirements: { ...NUL_FOUR_C, maxAPS: 26, conditions: ["Must also satisfy the Faculty of Humanities general BA regulations."] },
-    text: `${NUL_FOUR_C_TEXT} APS not exceeding 26.`,
-    key: ["English Language", "Computer Studies"],
-    interests: ["humanities", "technology"],
-    source: NUL,
-  }),
-  course({
-    inst: "nul",
-    slug: "journalism-media",
-    name: "Bachelor of Journalism and Media Studies",
-    faculty: "Humanities",
-    qualification: "Degree",
-    duration: "4 years",
-    requirements: NUL_FOUR_C,
-    text: NUL_FOUR_C_TEXT,
-    key: ["English Language", "Literature in English", "Sesotho"],
-    interests: ["media", "humanities"],
-    source: NUL,
-  }),
+  ...(
+    [
+      ["ba-humanities", "Bachelor of Arts in Humanities", ["English Language", "Sesotho", "History|Literature in English"], ["humanities"]],
+      ["ba-spiritual-care", "BA in Spiritual Care and Counselling", ["English Language", "Religious Studies"], ["humanities", "social-sciences"]],
+      ["ba-practical-philosophy", "BA in Practical Philosophy and Applied Ethics", ["English Language", "Religious Studies|History"], ["humanities"]],
+      ["ba-library-information", "BA in Library and Information Studies", ["English Language", "Computer Studies"], ["humanities", "technology"]],
+      ["journalism-media", "Bachelor of Journalism and Media Studies", ["English Language", "Literature in English", "Sesotho"], ["media", "humanities"]],
+    ] as const
+  ).map(([slug, name, key, interests]) =>
+    course({
+      inst: "nul",
+      slug,
+      name,
+      faculty: "Humanities",
+      qualification: "Degree",
+      duration: "4 years",
+      requirements: NUL_FOUR_C,
+      text: NUL_FOUR_C_TEXT,
+      key: [...key],
+      interests: [...interests],
+      source: NUL,
+    }),
+  ),
 
   // ---- Faculty of Law ----
   course({
@@ -355,8 +353,8 @@ const nulCourses: Course[] = [
     faculty: "Law",
     qualification: "Degree",
     duration: "5 years",
-    requirements: { ...NUL_FOUR_C, maxAPS: 26 },
-    text: "6 LGCSE subjects; C or better in 4 subjects and D or better in 2 others; C or better in English Language; APS not exceeding 26.",
+    requirements: { ...NUL_FOUR_C, conditions: ["Admission is on merit. Ties in APS are broken by grades in Literature in English, History and Development Studies."] },
+    text: NUL_FOUR_C_TEXT,
     key: ["English Language", "History|Literature in English", "Development Studies"],
     interests: ["law"],
     source: NUL,
@@ -366,17 +364,19 @@ const nulCourses: Course[] = [
   course({
     inst: "nul",
     slug: "bsc-general",
-    name: "Bachelor of Science (BSc)",
+    name: "Bachelor of Science (BSc General)",
     faculty: "Science and Technology",
     qualification: "Degree",
     duration: "4 years",
-    requirements: req(6, [MATH("B"), ANY(NUL_SCIENCE, "C"), ENG("D")], [AT("C", 4, ["English Language"]), AT("D", 6)], { conditions: [NUL_SCIENCE_RANKING] }),
-    text: "6 LGCSE subjects; B or better in Mathematics; C or better in Biology or Physical Science (or another recognised science); D or better in English Language; C in two other subjects; D in the rest.",
+    requirements: deg(req(6, [MATH("B"), ANY(NUL_SCIENCE, "C"), ENG("D")], [AT("C", 4, ["English Language"]), AT("D", 6)], { conditions: [NUL_SCIENCE_RANKING] })),
+    text:
+      "6 LGCSE subjects; B or better in Mathematics; C or better in Biology, Physical Science or another recognised science; D or better in English Language; C in two other subjects; D in the remaining one." +
+      APS_TEXT,
     key: ["Mathematics", SCI_KEY, BIO_KEY],
     interests: ["science"],
     source: NUL,
     notes:
-      "After the first year(s) you can major in Biology, Chemistry, Physics, Mathematics, Computer Science, Environmental Sciences, Biotechnology, Chemical Technology, Electronics or Engineering.",
+      "After Year 1 you can major in Biology, Chemistry, Physics, Mathematics, Computer Science or Environmental Science, or go on to Biotechnology, Chemical Technology, or Engineering in Electronics or Computer Systems and Networks.",
   }),
   course({
     inst: "nul",
@@ -385,8 +385,10 @@ const nulCourses: Course[] = [
     faculty: "Science and Technology",
     qualification: "Degree",
     duration: "4 years",
-    requirements: req(6, [MATH("B"), ANY(NUL_SCIENCE_CS, "C"), ENG("D")], [AT("C", 4, ["English Language"]), AT("D", 6)], { conditions: [NUL_SCIENCE_RANKING] }),
-    text: "6 LGCSE subjects; B or better in Mathematics; C or better in a science (Computer Science counts); D or better in English Language; C in two other subjects; D in the other two.",
+    requirements: deg(req(6, [MATH("B"), ANY(NUL_SCIENCE_CS, "C"), ENG("D")], [AT("C", 4, ["English Language"]), AT("D", 6)], { conditions: [NUL_SCIENCE_RANKING] })),
+    text:
+      "6 LGCSE subjects; B or better in Mathematics; C or better in a science (Computer Science counts); D or better in English Language; C in two other subjects; D in the remaining one." +
+      APS_TEXT,
     key: ["Mathematics", "Computer Studies", SCI_KEY],
     interests: ["technology", "science"],
     source: NUL,
@@ -404,8 +406,10 @@ const nulCourses: Course[] = [
       faculty: "Science and Technology",
       qualification: "Degree",
       duration: "4 years",
-      requirements: req(6, [MATH("B"), ANY(NUL_SCIENCE_CS, "C"), ENG("C")], [AT("C", 4), AT("D", 6)], { conditions: [NUL_SCIENCE_RANKING] }),
-      text: "6 LGCSE subjects; B or better in Mathematics; C or better in a science (Computer Science counts); C or better in English Language; C in one other subject; D in the other two.",
+      requirements: deg(req(6, [MATH("B"), ANY(NUL_SCIENCE_CS, "C"), ENG("C")], [AT("C", 4), AT("D", 6)], { conditions: [NUL_SCIENCE_RANKING] })),
+      text:
+        "6 LGCSE subjects; B or better in Mathematics; C or better in a science (Computer Science counts); C or better in English Language; C in one other subject; D in the remaining two." +
+        APS_TEXT,
       key: [...key],
       interests: ["technology", "science"],
       source: NUL,
@@ -418,13 +422,12 @@ const nulCourses: Course[] = [
     faculty: "Science and Technology",
     qualification: "Degree",
     duration: "4 years",
-    requirements: req(6, [MATH("C"), ENG("C"), ANY([...NUL_SCIENCE, "Geography"], "C")], [AT("C", 5), AT("D", 6)], {
-      conditions: [
-        "With a D in Mathematics or English you may still be admitted, but must complete NUL's Mathematics or English Language Bridging Programme.",
-        "Applicants are ranked by points in Mathematics, English and four other subjects.",
-      ],
-    }),
-    text: "6 LGCSE subjects; C or better in Mathematics, English Language and a science (Geography counts); C in two other subjects; D in the other two. A D in Maths or English is accepted with a bridging programme.",
+    requirements: deg(
+      req(6, [MATH("C"), ENG("C"), ANY([...NUL_SCIENCE, "Geography"], "C")], [AT("C", 4), AT("D", 6)], {
+        conditions: ["Applicants are ranked by APS using Mathematics, English Language, the science subject and any three other subjects."],
+      }),
+    ),
+    text: "6 LGCSE subjects; C or better in Mathematics; C or better in a science (Geography counts); C or better in English Language; C in one other subject; D in the remaining two." + APS_TEXT,
     key: ["Mathematics", "Geography", "English Language"],
     interests: ["engineering", "social-sciences"],
     source: NUL,
@@ -436,10 +439,12 @@ const nulCourses: Course[] = [
     faculty: "Science and Technology",
     qualification: "Degree",
     duration: "4 years",
-    requirements: req(6, [MATH("D"), ENG("C"), ANY([...NUL_SCIENCE, "Geography"], "C")], [AT("C", 4, ["Mathematics"]), AT("D", 6)], {
-      conditions: ["With a D in English you may still be admitted, but must complete NUL's English Language Bridging Programme."],
-    }),
-    text: "6 LGCSE subjects; D or better in Mathematics; C or better in English Language; C or better in a science or Geography; C in two other subjects; D in the rest.",
+    requirements: deg(
+      req(6, [MATH("D"), ENG("C"), ANY([...NUL_SCIENCE, "Geography"], "C")], [AT("C", 4, ["Mathematics"]), AT("D", 6)], {
+        conditions: ["Applicants are ranked by APS using Mathematics, English Language, the science subject and any three other subjects."],
+      }),
+    ),
+    text: "6 LGCSE subjects; D or better in Mathematics; C or better in a science (Geography counts); C or better in English Language; C in two other subjects; D in the remaining one." + APS_TEXT,
     key: ["Geography", "English Language", "Development Studies"],
     interests: ["social-sciences", "science"],
     source: NUL,
@@ -448,18 +453,39 @@ const nulCourses: Course[] = [
   // ---- Faculty of Social Sciences ----
   course({
     inst: "nul",
-    slug: "bcom",
-    name: "Bachelor of Commerce",
+    slug: "cert-personal-finance",
+    name: "Certificate in Personal Finance Management",
     faculty: "Social Sciences",
-    qualification: "Degree",
-    duration: "4 years",
-    requirements: NUL_FOUR_C_MATH,
-    text: NUL_FOUR_C_MATH_TEXT,
-    key: ["Accounting", "Mathematics", "Economics|Business Studies"],
+    qualification: "Certificate",
+    duration: "12–18 months",
+    mode: "Not stated",
+    requirements: req(6, [ENG("D")], [AT("D", 4)]),
+    text: "6 LGCSE subjects; D or better in at least 4 subjects including English Language.",
+    key: ["Accounting|Business Studies", "Mathematics", "English Language"],
     interests: ["business"],
     source: NUL,
-    notes: "Specialisations: Accounting and Finance; Marketing; Human Resources Management.",
   }),
+  ...(
+    [
+      ["bcom-accounting-finance", "BCom in Accounting and Finance", ["Accounting", "Mathematics", "Economics"]],
+      ["bcom-marketing", "BCom in Marketing", ["Business Studies|Commerce", "Mathematics", "English Language"]],
+      ["bcom-hrm", "BCom in Human Resource Management", ["Business Studies|Commerce", "English Language", "Mathematics"]],
+    ] as const
+  ).map(([slug, name, key]) =>
+    course({
+      inst: "nul",
+      slug,
+      name,
+      faculty: "Social Sciences",
+      qualification: "Degree",
+      duration: "4 years",
+      requirements: NUL_FOUR_C_MATH,
+      text: NUL_FOUR_C_MATH_TEXT,
+      key: [...key],
+      interests: ["business"],
+      source: NUL,
+    }),
+  ),
   course({
     inst: "nul",
     slug: "ba-economics",
@@ -472,6 +498,7 @@ const nulCourses: Course[] = [
     key: ["Economics", "Mathematics"],
     interests: ["business", "social-sciences"],
     source: NUL,
+    notes: "Minors: Business Administration, Mathematics or Statistics.",
   }),
   course({
     inst: "nul",
@@ -480,8 +507,8 @@ const nulCourses: Course[] = [
     faculty: "Social Sciences",
     qualification: "Degree",
     duration: "4 years",
-    requirements: { ...NUL_FOUR_C_MATH, maxAPS: 26 },
-    text: `${NUL_FOUR_C_MATH_TEXT} APS not exceeding 26 in the best six subjects.`,
+    requirements: NUL_FOUR_C_MATH,
+    text: NUL_FOUR_C_MATH_TEXT,
     key: ["Mathematics", "Geography|Development Studies"],
     interests: ["social-sciences", "science"],
     source: NUL,
@@ -510,7 +537,7 @@ const nulCourses: Course[] = [
     }),
   ),
 
-  // ---- Institute of Extra-Mural Studies (all part-time) ----
+  // ---- Institute of Extra-Mural Studies (Open and Distance Learning: face-to-face, print and online) ----
   course({
     inst: "nul",
     slug: "iems-dip-adult-education",
@@ -518,53 +545,11 @@ const nulCourses: Course[] = [
     faculty: "Institute of Extra-Mural Studies",
     qualification: "Diploma",
     duration: "3 years",
-    mode: "Part-time",
-    requirements: req(6, [ENG("D")], [AT("D", 4)]),
-    text: "6 LGCSE subjects written; D or better in 4 subjects including English Language.",
+    mode: "Distance learning",
+    requirements: req(6, [ENG("D")], [AT("D", 4), AT("E", 5)]),
+    text: "6 LGCSE subjects; D or better in 4 subjects including English Language; E or better in one other subject.",
     key: ["English Language", "Sesotho"],
     interests: ["education", "social-sciences"],
-    source: NUL,
-  }),
-  course({
-    inst: "nul",
-    slug: "iems-bed-adult-education",
-    name: "Bachelor of Education in Adult Education",
-    faculty: "Institute of Extra-Mural Studies",
-    qualification: "Degree",
-    duration: "4 years",
-    mode: "Part-time",
-    requirements: req(6, [ENG("C")], [AT("C", 3), AT("D", 5)], { maxAPS: 28 }),
-    text: "LGCSE with C or better in 3 subjects including English Language; D or better in 2 other subjects; APS not exceeding 28.",
-    key: ["English Language", "Sesotho"],
-    interests: ["education", "social-sciences"],
-    source: NUL,
-  }),
-  course({
-    inst: "nul",
-    slug: "iems-dip-management",
-    name: "Diploma in Management",
-    faculty: "Institute of Extra-Mural Studies",
-    qualification: "Diploma",
-    duration: "3 years",
-    mode: "Part-time",
-    requirements: req(6, [ENG("D"), MATH("D")], [AT("E", 4)]),
-    text: "6 LGCSE subjects written; passes in at least 4 subjects, with D or better in English Language and Mathematics.",
-    key: ["Business Studies|Accounting", "Mathematics"],
-    interests: ["business"],
-    source: NUL,
-  }),
-  course({
-    inst: "nul",
-    slug: "iems-ba-business-entrepreneurship",
-    name: "BA in Business and Entrepreneurship",
-    faculty: "Institute of Extra-Mural Studies",
-    qualification: "Degree",
-    duration: "4 years",
-    mode: "Part-time",
-    requirements: NUL_FOUR_C_MATH,
-    text: NUL_FOUR_C_MATH_TEXT,
-    key: ["Business Studies|Accounting", "Mathematics", "Economics"],
-    interests: ["business"],
     source: NUL,
   }),
   course({
@@ -574,13 +559,58 @@ const nulCourses: Course[] = [
     faculty: "Institute of Extra-Mural Studies",
     qualification: "Diploma",
     duration: "3 years",
-    mode: "Part-time",
-    requirements: req(6, [ENG("D"), SES("D")], [AT("D", 4), AT("E", 6)], {
-      conditions: ["Another language accepted by NUL as an alternative to Sesotho also counts."],
+    mode: "Distance learning",
+    requirements: req(6, [ENG("D"), ANY(["Sesotho", "French"], "D")], [AT("D", 4), AT("E", 6)], {
+      conditions: ["The prospectus says “English Language and any other language” — Khanya counts Sesotho or French."],
     }),
-    text: "6 LGCSE subjects; D or better in 4 subjects including English Language and Sesotho; E or better in the other 2.",
+    text: "6 LGCSE subjects; D or better in 4 subjects including English Language and any other language; E or better in the remaining 2.",
     key: ["English Language", "Sesotho", "Literature in English"],
     interests: ["media", "humanities"],
+    source: NUL,
+  }),
+  course({
+    inst: "nul",
+    slug: "iems-dip-management",
+    name: "Diploma in Management",
+    faculty: "Institute of Extra-Mural Studies",
+    qualification: "Diploma",
+    duration: "3 years",
+    mode: "Distance learning",
+    requirements: req(6, [ENG("D"), MATH("D")], [AT("D", 4), AT("E", 5)]),
+    text: "6 LGCSE subjects; D or better in 4 subjects including English Language and Mathematics; at least E in one other subject.",
+    key: ["Business Studies|Accounting", "Mathematics"],
+    interests: ["business"],
+    source: NUL,
+  }),
+  course({
+    inst: "nul",
+    slug: "iems-bed-adult-education",
+    name: "Bachelor of Education in Adult Education",
+    faculty: "Institute of Extra-Mural Studies",
+    qualification: "Degree",
+    duration: "4 years",
+    mode: "Distance learning",
+    requirements: {
+      ...NUL_FOUR_C,
+      conditions: ["Another route: C in any 3 subjects including English Language, plus prior learning or work experience in education or community development."],
+    },
+    text: "6 LGCSE subjects; C or better in any 4 subjects including English Language; D or better in 2 others; APS not exceeding 26.",
+    key: ["English Language", "Sesotho"],
+    interests: ["education", "social-sciences"],
+    source: NUL,
+  }),
+  course({
+    inst: "nul",
+    slug: "iems-ba-business-entrepreneurship",
+    name: "BA in Business and Entrepreneurship",
+    faculty: "Institute of Extra-Mural Studies",
+    qualification: "Degree",
+    duration: "4 years",
+    mode: "Distance learning",
+    requirements: deg(req(6, [ENG("C"), MATH("D")], [AT("C", 4), AT("D", 6)])),
+    text: "6 LGCSE subjects; C or better in 4 subjects including English Language; D or better in Mathematics; D or better in one other subject." + APS_TEXT,
+    key: ["Business Studies|Accounting", "Mathematics", "Economics"],
+    interests: ["business"],
     source: NUL,
   }),
 ];

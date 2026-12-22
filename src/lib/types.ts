@@ -48,6 +48,14 @@ export interface GradeCount {
  * Entry requirements exactly as an institution publishes them, in a form Khanya can check.
  * Rules that can't be checked from grades (portfolio, interview, test…) go in `conditions`.
  */
+export interface PointScoreLimit {
+  max: number;
+  /** One slot per counted subject; each slot lists the subjects that may fill it. A subject fills one slot only. */
+  slots: string[][];
+  /** Plain words for the subjects counted, e.g. "Mathematics, one science and a second science or English". */
+  label: string;
+}
+
 export interface EntryRequirements {
   /** Number of LGCSE subjects the applicant must have written. */
   minSubjects: number;
@@ -56,6 +64,11 @@ export interface EntryRequirements {
   gradeCounts: GradeCount[];
   /** NUL Admission Points Score limit (best six subjects, A*=1 … G=8; LOWER is better). */
   maxAPS?: number;
+  /**
+   * A limit on the total points (same A*=1 … G=8 scale) in a few named subjects, e.g. NUL Nursing:
+   * "a maximum total point score of 9" over Mathematics, one science and a second science or English.
+   */
+  maxPoints?: PointScoreLimit;
   /** Conditions Khanya cannot check, shown to the student. */
   conditions?: string[];
 }
