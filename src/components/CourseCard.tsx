@@ -1,28 +1,50 @@
 import Link from "next/link";
 import { getInstitution } from "@data/institutions";
-import { describeGap, subjectLabel, type CourseEvaluation } from "@/lib/eligibility";
+import { describeGap, type CourseEvaluation } from "@/lib/eligibility";
 import { matchReasons, type RankedCourse } from "@/lib/ranking";
 import type { Course } from "@/lib/types";
 import { Pill, VerifyBadge } from "./ui";
 
+/** The official entry requirement, in plain words, as published by the institution. */
 export function requirementSummary(course: Course): string {
-  const r = course.requirements;
-  const parts = [`${r.minPasses} subjects at ${r.passGrade} or better`];
-  for (const s of r.required) parts.push(`${subjectLabel(s)} ${s.minGrade}`);
-  if (r.minAggregatePoints) parts.push(`${r.minAggregatePoints}+ points (best ${r.aggregateSubjects ?? 6})`);
-  return parts.join(" · ");
+  return course.requirementsText;
 }
 
-function CourseMeta({ course }: { course: Course }) {
+export function CourseMeta({ course }: { course: Course }) {
   return (
     <div className="mt-3 flex flex-wrap gap-1.5">
       <Pill tone="brand">{course.qualification}</Pill>
       <Pill>{course.faculty}</Pill>
-      <Pill>
-        {course.durationYears} {course.durationYears === 1 ? "year" : "years"}
-      </Pill>
+      {course.duration !== "Not stated" && <Pill>{course.duration}</Pill>}
+      {course.mode !== "Full-time" && course.mode !== "Not stated" && <Pill tone="sun">{course.mode}</Pill>}
       <VerifyBadge show={course.verify} />
     </div>
+  );
+}
+
+/** Extra conditions Khanya can't check (portfolio, interview, test…) plus the source link. */
+export function CourseFinePrint({ course }: { course: Course }) {
+  const conditions = course.requirements?.conditions ?? [];
+  return (
+    <>
+      {conditions.length > 0 && (
+        <ul className="mt-2 space-y-1 text-xs text-amber-900 dark:text-amber-200">
+          {conditions.map((c) => (
+            <li key={c} className="flex gap-1.5">
+              <span aria-hidden="true">ⓘ</span>
+              {c}
+            </li>
+          ))}
+        </ul>
+      )}
+      {course.notes && <p className="mt-1 text-xs text-muted">{course.notes}</p>}
+      <p className="mt-2 text-xs text-muted">
+        Source:{" "}
+        <a href={course.source.url} target="_blank" rel="noopener noreferrer" className="underline hover:text-fg">
+          {course.source.label}
+        </a>
+      </p>
+    </>
   );
 }
 
@@ -94,6 +116,9 @@ export function TopMatchCard({ match, rank }: { match: RankedCourse; rank: numbe
           </li>
         ))}
       </ul>
+      <div className="relative">
+        <CourseFinePrint course={match.course} />
+      </div>
     </article>
   );
 }
@@ -109,6 +134,7 @@ export function EligibleRow({ match }: { match: RankedCourse }) {
       </div>
       <CourseMeta course={match.course} />
       <p className="mt-2 text-xs text-muted">Needs: {requirementSummary(match.course)}</p>
+      <CourseFinePrint course={match.course} />
     </li>
   );
 }
@@ -126,6 +152,7 @@ export function AlmostRow({ evaluation }: { evaluation: CourseEvaluation }) {
           <li key={i}>{describeGap(g)}</li>
         ))}
       </ul>
+      <CourseFinePrint course={evaluation.course} />
     </li>
   );
 }

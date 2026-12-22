@@ -5,13 +5,13 @@ import { makeCourse, results, scienceStudent } from "./fixtures";
 
 const maths = makeCourse({
   id: "maths-heavy",
-  requirements: { minPasses: 5, passGrade: "C", required: [{ subject: "Mathematics", minGrade: "C" }] },
+  requirements: { minSubjects: 5, required: [{ subject: "Mathematics", minGrade: "C" }], gradeCounts: [{ grade: "C", count: 5 }] },
   keySubjects: ["Mathematics", "Physical Science"],
   interests: ["engineering"],
 });
 const arts = makeCourse({
   id: "arts",
-  requirements: { minPasses: 5, passGrade: "C", required: [{ subject: "English Language", minGrade: "C" }] },
+  requirements: { minSubjects: 5, required: [{ subject: "English Language", minGrade: "C" }], gradeCounts: [{ grade: "C", count: 5 }] },
   keySubjects: ["Literature in English", "History"],
   interests: ["humanities"],
 });
@@ -79,5 +79,15 @@ describe("rankCourses", () => {
     const many = Array.from({ length: 8 }, (_, i) => makeCourse({ id: `c${i}` }));
     const s = results({ a: "B", b: "B", c: "B", d: "B", e: "B" });
     expect(topCourses(rankCourses(s, [], many.map((c) => evaluateCourse(s, c))))).toHaveLength(5);
+  });
+});
+
+describe("qualification level", () => {
+  it("ranks a degree above an easier certificate for the same student", () => {
+    const s = results({ "English Language": "B", Mathematics: "B", "Physical Science": "B", Biology: "B", a: "B", b: "B" });
+    const degree = makeCourse({ id: "degree", qualification: "Degree", requirements: { minSubjects: 6, required: [], gradeCounts: [{ grade: "C", count: 4 }] } });
+    const cert = makeCourse({ id: "cert", qualification: "Certificate", requirements: { minSubjects: 1, required: [], gradeCounts: [{ grade: "E", count: 1 }] } });
+    const ranked = rankCourses(s, [], [cert, degree].map((c) => evaluateCourse(s, c)));
+    expect(ranked[0].course.id).toBe("degree");
   });
 });

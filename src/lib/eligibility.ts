@@ -1,35 +1,31 @@
 /**
- * Eligibility engine. Everything here is a pure function: same input, same output,
- * no browser or network access. That makes it easy to unit test.
+ * Eligibility engine. Checks a student's LGCSE results against a course's entry requirements,
+ * as published by the institution. Everything here is a pure function (easy to unit test).
  */
-import {
-  ALMOST_MAX_GAPS,
-  ALMOST_MAX_STEPS,
-  DEFAULT_AGGREGATE_SUBJECTS,
-  GRADE_POINTS,
-  type Grade,
-} from "@/config/grades";
-import type { Course, Institution, StudentResult, SubjectRequirement } from "./types";
+import { ALMOST_MAX_GAPS, ALMOST_MAX_STEPS, APS_POINTS, GRADE_POINTS, type Grade } from "@/config/grades";
+import type { Course, EntryRequirements, Institution, StudentResult, SubjectRequirement } from "./types";
 
 export type Gap =
   | {
       kind: "subject";
-      subject: string; // human label, e.g. "Mathematics" or "Physical Science or Biology"
+      subject: string; // e.g. "Mathematics" or "Biology or Physical Science"
       required: Grade;
       current: Grade | null; // null = student did not take the subject
       steps: number; // grade steps needed
     }
-  | { kind: "passes"; required: number; current: number; grade: Grade; steps: number }
-  | { kind: "aggregate"; required: number; current: number; steps: number };
+  | { kind: "count"; grade: Grade; required: number; current: number; excluding?: string[]; steps: number }
+  | { kind: "subjects"; required: number; current: number; steps: number }
+  | { kind: "aps"; max: number; current: number; steps: number };
 
-export type EligibilityStatus = "eligible" | "almost" | "not";
+/** unknown = the institution does not publish requirements, so Khanya can't check. */
+export type EligibilityStatus = "eligible" | "almost" | "not" | "unknown";
 
 export interface CourseEvaluation {
   course: Course;
   status: EligibilityStatus;
   gaps: Gap[];
-  /** Grade steps above the minimum for each check that was met (used for ranking). */
-  surplus: { subjects: number[]; passes: number; aggregate: number | null };
+  /** How far above the minimum the student is (used for ranking). */
+  surplus: { subjects: number[]; counts: number[]; aps: number | null };
 }
 
 /** Normalise subject names so small spelling differences still match. */
@@ -64,32 +60,41 @@ export function bestGradeFor(grades: Map<string, Grade>, subject: string | strin
   return best;
 }
 
-export function countPasses(grades: Map<string, Grade>, passGrade: Grade): number {
+/** Number of subjects at `grade` or better, leaving out any `excluding` subjects. */
+export function countAtLeast(grades: Map<string, Grade>, grade: Grade, excluding: string[] = []): number {
+  const skip = new Set(excluding.map(normaliseSubject));
   let n = 0;
-  for (const g of grades.values()) if (GRADE_POINTS[g] >= GRADE_POINTS[passGrade]) n++;
+  for (const [subject, g] of grades) if (!skip.has(subject) && GRADE_POINTS[g] >= GRADE_POINTS[grade]) n++;
   return n;
 }
 
-export function aggregatePoints(grades: Map<string, Grade>, bestN = DEFAULT_AGGREGATE_SUBJECTS): number {
-  return [...grades.values()]
-    .map((g) => GRADE_POINTS[g])
-    .sort((a, b) => b - a)
-    .slice(0, bestN)
-    .reduce((sum, p) => sum + p, 0);
+/** NUL Admission Points Score: sum of the best six subjects on the APS scale (lower is better). */
+export function apsScore(grades: Map<string, Grade>, subjects = 6): number | null {
+  const pts = [...grades.values()].map((g) => APS_POINTS[g]).sort((a, b) => a - b);
+  if (pts.length < subjects) return null;
+  return pts.slice(0, subjects).reduce((s, p) => s + p, 0);
 }
 
 export function evaluateCourse(results: StudentResult[], course: Course): CourseEvaluation {
-  const grades = bestGrades(results);
   const req = course.requirements;
+  if (!req) return { course, status: "unknown", gaps: [], surplus: { subjects: [], counts: [], aps: null } };
+  return { course, ...checkRequirements(bestGrades(results), req) };
+}
+
+export function checkRequirements(grades: Map<string, Grade>, req: EntryRequirements) {
   const gaps: Gap[] = [];
   const subjectSurplus: number[] = [];
+  const countSurplus: number[] = [];
+
+  if (grades.size < req.minSubjects) {
+    gaps.push({ kind: "subjects", required: req.minSubjects, current: grades.size, steps: req.minSubjects - grades.size });
+  }
 
   for (const r of req.required) {
     const current = bestGradeFor(grades, r.subject);
     const diff = (current ? GRADE_POINTS[current] : -1) - GRADE_POINTS[r.minGrade];
-    if (diff >= 0) {
-      subjectSurplus.push(diff);
-    } else {
+    if (diff >= 0) subjectSurplus.push(diff);
+    else
       gaps.push({
         kind: "subject",
         subject: subjectLabel(r),
@@ -97,35 +102,38 @@ export function evaluateCourse(results: StudentResult[], course: Course): Course
         current,
         steps: current ? -diff : Infinity,
       });
-    }
   }
 
-  const passes = countPasses(grades, req.passGrade);
-  if (passes < req.minPasses) {
-    gaps.push({
-      kind: "passes",
-      required: req.minPasses,
-      current: passes,
-      grade: req.passGrade,
-      steps: req.minPasses - passes,
-    });
+  for (const gc of req.gradeCounts) {
+    const have = countAtLeast(grades, gc.grade, gc.excluding);
+    if (have >= gc.count) countSurplus.push(have - gc.count);
+    else
+      gaps.push({
+        kind: "count",
+        grade: gc.grade,
+        required: gc.count,
+        current: have,
+        ...(gc.excluding?.length ? { excluding: gc.excluding } : {}),
+        steps: gc.count - have,
+      });
   }
 
-  let aggregateSurplus: number | null = null;
-  if (req.minAggregatePoints !== undefined) {
-    const total = aggregatePoints(grades, req.aggregateSubjects ?? DEFAULT_AGGREGATE_SUBJECTS);
-    if (total < req.minAggregatePoints) {
-      gaps.push({ kind: "aggregate", required: req.minAggregatePoints, current: total, steps: req.minAggregatePoints - total });
+  let apsSurplus: number | null = null;
+  if (req.maxAPS !== undefined) {
+    const aps = apsScore(grades);
+    if (aps === null) {
+      // not enough subjects to work out an APS — already reported as a "subjects" gap
+    } else if (aps > req.maxAPS) {
+      gaps.push({ kind: "aps", max: req.maxAPS, current: aps, steps: aps - req.maxAPS });
     } else {
-      aggregateSurplus = total - req.minAggregatePoints;
+      apsSurplus = req.maxAPS - aps;
     }
   }
 
   return {
-    course,
     status: statusFromGaps(gaps),
     gaps,
-    surplus: { subjects: subjectSurplus, passes: Math.max(0, passes - req.minPasses), aggregate: aggregateSurplus },
+    surplus: { subjects: subjectSurplus, counts: countSurplus, aps: apsSurplus },
   };
 }
 
@@ -167,16 +175,32 @@ export function groupByInstitution<T extends { course: Course }>(
     .filter((g) => g.items.length > 0);
 }
 
-/** Plain-English description of a gap, e.g. "Mathematics: you have D, need C". */
+function countLabel(gc: { grade: Grade; excluding?: string[] }) {
+  const ex = gc.excluding?.length ? ` (not counting ${gc.excluding.join(" or ")})` : "";
+  return `subjects at ${gc.grade} or better${ex}`;
+}
+
+/** Plain-English description of a gap, e.g. "Mathematics: you have D, you need C or better". */
 export function describeGap(gap: Gap): string {
   switch (gap.kind) {
     case "subject":
       return gap.current
         ? `${gap.subject}: you have ${gap.current}, you need ${gap.required} or better`
         : `${gap.subject}: you need ${gap.required} or better (not in your results)`;
-    case "passes":
-      return `You need ${gap.required} subjects at ${gap.grade} or better (you have ${gap.current})`;
-    case "aggregate":
-      return `You need ${gap.required} aggregate points (you have ${gap.current})`;
+    case "count":
+      return `You need ${gap.required} ${countLabel(gap)} — you have ${gap.current}`;
+    case "subjects":
+      return `You need to have written at least ${gap.required} LGCSE subjects — you entered ${gap.current}`;
+    case "aps":
+      return `Your APS (best six subjects) is ${gap.current} — it must be ${gap.max} or lower`;
   }
+}
+
+/** Short plain-English summary of a requirement set (used when no official text is given). */
+export function summariseRequirements(req: EntryRequirements): string {
+  const parts = [`${req.minSubjects} LGCSE subjects written`];
+  for (const s of req.required) parts.push(`${subjectLabel(s)} ${s.minGrade}+`);
+  for (const gc of req.gradeCounts) parts.push(`${gc.count} ${countLabel(gc)}`);
+  if (req.maxAPS !== undefined) parts.push(`APS ${req.maxAPS} or lower`);
+  return parts.join(" · ");
 }

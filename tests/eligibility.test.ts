@@ -1,19 +1,19 @@
 import { describe, expect, it } from "vitest";
 import {
-  aggregatePoints,
+  almostEligibleCourses,
+  apsScore,
   bestGrades,
-  countPasses,
+  countAtLeast,
   describeGap,
   eligibleCourses,
-  almostEligibleCourses,
   evaluateCourse,
   groupByInstitution,
 } from "@/lib/eligibility";
 import { courses } from "../data/courses";
 import { institutions } from "../data/institutions";
 import { scholarships } from "../data/scholarships";
-import { GRADES, isGrade } from "@/config/grades";
-import { makeCourse, makeInstitution, results, scienceStudent } from "./fixtures";
+import { GRADES } from "@/config/grades";
+import { fiveCs, makeCourse, makeInstitution, results, scienceStudent } from "./fixtures";
 
 describe("helpers", () => {
   it("keeps the best grade when a subject is entered twice", () => {
@@ -22,105 +22,108 @@ describe("helpers", () => {
     expect(g.size).toBe(1);
   });
 
-  it("counts passes at or above a grade", () => {
-    const g = bestGrades(results({ A: "A*", B: "C", C: "D", D: "U" }));
-    expect(countPasses(g, "C")).toBe(2);
-    expect(countPasses(g, "D")).toBe(3);
+  it("counts subjects at or above a grade, optionally excluding some", () => {
+    const g = bestGrades(results({ "English Language": "B", Maths: "C", Art: "D", Music: "U" }));
+    expect(countAtLeast(g, "C")).toBe(2);
+    expect(countAtLeast(g, "C", ["English Language"])).toBe(1);
+    expect(countAtLeast(g, "D")).toBe(3);
   });
 
-  it("sums the best N subjects for the aggregate", () => {
-    // A*=8, A=7, B=6, C=5, D=4, E=3, U=0
-    const g = bestGrades(results({ a: "A*", b: "A", c: "B", d: "C", e: "D", f: "E", g: "U" }));
-    expect(aggregatePoints(g, 6)).toBe(8 + 7 + 6 + 5 + 4 + 3);
-    expect(aggregatePoints(g, 3)).toBe(21);
+  it("calculates NUL's APS from the best six subjects (A*=1 … G=8, lower is better)", () => {
+    // best six: A*(1) A(2) B(3) C(4) D(5) E(6) = 21; the G is ignored
+    const g = bestGrades(results({ a: "A*", b: "A", c: "B", d: "C", e: "D", f: "E", g: "G" }));
+    expect(apsScore(g)).toBe(21);
+    // four Cs and two Ds = 4*4 + 2*5 = 26, NUL's usual limit
+    expect(apsScore(bestGrades(results({ a: "C", b: "C", c: "C", d: "C", e: "D", f: "D" })))).toBe(26);
+    expect(apsScore(bestGrades(results({ a: "C" })))).toBeNull();
   });
 });
 
 describe("evaluateCourse", () => {
+  // Same shape as NUL's BSc rule: B Maths, C science, D English, C in two OTHER subjects, D in the rest.
   const course = makeCourse({
     id: "bsc",
     requirements: {
-      minPasses: 5,
-      passGrade: "C",
+      minSubjects: 6,
       required: [
-        { subject: "English Language", minGrade: "C" },
         { subject: "Mathematics", minGrade: "B" },
-        { subject: ["Physical Science", "Combined Science"], minGrade: "C" },
+        { subject: ["Biology", "Physical Science"], minGrade: "C" },
+        { subject: "English Language", minGrade: "D" },
+      ],
+      gradeCounts: [
+        { grade: "C", count: 4, excluding: ["English Language"] },
+        { grade: "D", count: 6 },
       ],
     },
   });
 
-  it("is eligible when every requirement is met", () => {
+  it("is eligible when every rule is met", () => {
     const e = evaluateCourse(scienceStudent, course);
     expect(e.status).toBe("eligible");
     expect(e.gaps).toEqual([]);
-    // English B (+1 over C), Maths A (+1 over B), Physical Science A (+2 over C)
-    expect(e.surplus.subjects).toEqual([1, 1, 2]);
-    expect(e.surplus.passes).toBe(1); // 6 passes at C or better, need 5
+    // Maths A (+1 over B), Physical Science A (+2 over C), English B (+2 over D)
+    expect(e.surplus.subjects).toEqual([1, 2, 2]);
+  });
+
+  it("does not let English count towards 'C in two other subjects'", () => {
+    const student = results({ Mathematics: "B", Biology: "C", "English Language": "A", Sesotho: "C", Geography: "D", History: "D" });
+    const e = evaluateCourse(student, course);
+    // C or better excluding English: Maths, Biology, Sesotho = 3 (needs 4)
+    expect(e.gaps).toEqual([{ kind: "count", grade: "C", required: 4, current: 3, excluding: ["English Language"], steps: 1 }]);
+    expect(e.status).toBe("almost");
+    expect(describeGap(e.gaps[0])).toBe("You need 4 subjects at C or better (not counting English Language) — you have 3");
   });
 
   it("accepts any one of the alternative subjects", () => {
-    const student = results({ "English Language": "C", Mathematics: "B", "Combined Science": "C", a: "C", b: "C" });
+    const student = results({ Mathematics: "B", "Physical Science": "C", "English Language": "D", a: "C", b: "C", c: "D" });
     expect(evaluateCourse(student, course).status).toBe("eligible");
   });
 
   it("is almost eligible when one grade is one step short", () => {
-    const student = results({ "English Language": "C", Mathematics: "C", "Physical Science": "C", a: "C", b: "C" });
+    const student = results({ Mathematics: "C", Biology: "C", "English Language": "D", a: "C", b: "C", c: "C" });
     const e = evaluateCourse(student, course);
     expect(e.status).toBe("almost");
     expect(e.gaps).toEqual([{ kind: "subject", subject: "Mathematics", required: "B", current: "C", steps: 1 }]);
-    expect(describeGap(e.gaps[0])).toContain("you have C, you need B");
   });
 
   it("is not eligible when a required subject was not taken", () => {
-    const student = results({ "English Language": "A", Mathematics: "A", a: "A", b: "A", c: "A" });
+    const student = results({ Mathematics: "A", "English Language": "A", a: "A", b: "A", c: "A", d: "A" });
     const e = evaluateCourse(student, course);
     expect(e.status).toBe("not");
     expect(e.gaps[0]).toMatchObject({ kind: "subject", current: null });
   });
 
-  it("is not eligible when the gaps are too big", () => {
-    const student = results({ "English Language": "E", Mathematics: "E", "Physical Science": "E" });
-    expect(evaluateCourse(student, course).status).toBe("not");
-  });
-
-  it("reports a gap when there are too few passes", () => {
-    // 4 subjects at C or better (English, Maths, Physical Science, Geography); History D does not count
-    const student = results({ "English Language": "C", Mathematics: "B", "Physical Science": "C", Geography: "C", History: "D" });
+  it("reports when too few subjects were written", () => {
+    const student = results({ Mathematics: "A", Biology: "A", "English Language": "A", a: "A", b: "A" });
     const e = evaluateCourse(student, course);
-    expect(e.gaps).toEqual([{ kind: "passes", required: 5, current: 4, grade: "C", steps: 1 }]);
-    expect(e.status).toBe("almost");
+    expect(e.gaps).toContainEqual({ kind: "subjects", required: 6, current: 5, steps: 1 });
   });
 
-  it("checks the minimum aggregate", () => {
-    const withAgg = makeCourse({ id: "agg", requirements: { minPasses: 1, passGrade: "C", required: [], minAggregatePoints: 36, aggregateSubjects: 6 } });
-    // best 6: A, A, A, B, B, C = 7+7+7+6+6+5 = 38
-    const s = results({ a: "A", b: "A", c: "A", d: "B", e: "B", f: "C", g: "U" });
-    const ok = evaluateCourse(s, withAgg);
-    expect(ok.status).toBe("eligible");
-    expect(ok.surplus.aggregate).toBe(2);
-
-    const tooLow = evaluateCourse(results({ a: "B", b: "B", c: "B", d: "B", e: "B", f: "B" }), withAgg); // 36? 6*6 = 36 -> eligible
-    expect(tooLow.status).toBe("eligible");
-    const short = evaluateCourse(results({ a: "B", b: "B", c: "B", d: "B", e: "B", f: "C" }), withAgg); // 35
-    expect(short.gaps).toEqual([{ kind: "aggregate", required: 36, current: 35, steps: 1 }]);
+  it("checks NUL's APS limit (lower is better)", () => {
+    const law = makeCourse({ id: "law", requirements: { minSubjects: 6, required: [], gradeCounts: [], maxAPS: 26 } });
+    expect(evaluateCourse(results({ a: "C", b: "C", c: "C", d: "C", e: "D", f: "D" }), law).status).toBe("eligible");
+    const e = evaluateCourse(results({ a: "C", b: "C", c: "C", d: "D", e: "D", f: "D" }), law); // APS 27
+    expect(e.gaps).toEqual([{ kind: "aps", max: 26, current: 27, steps: 1 }]);
+    expect(describeGap(e.gaps[0])).toMatch(/APS .* is 27 — it must be 26 or lower/);
   });
 
-  it("returns nothing eligible for an empty result list", () => {
-    expect(eligibleCourses([], [course])).toEqual([]);
+  it("returns 'unknown' (never eligible) when the institution publishes no requirements", () => {
+    const c = makeCourse({ id: "x", requirements: null });
+    expect(evaluateCourse(scienceStudent, c).status).toBe("unknown");
+    expect(eligibleCourses(scienceStudent, [c])).toEqual([]);
   });
 
   it("matches subject names regardless of case and spacing", () => {
-    const student = results({ "english  language": "C", MATHEMATICS: "B", "physical science": "C", a: "C", b: "C" });
+    const student = results({ MATHEMATICS: "B", "physical  science": "C", "english language": "D", a: "C", b: "C", c: "D" });
     expect(evaluateCourse(student, course).status).toBe("eligible");
   });
 });
 
 describe("filters and grouping", () => {
   const list = [
-    makeCourse({ id: "easy", institutionId: "b", requirements: { minPasses: 1, passGrade: "E", required: [] } }),
-    makeCourse({ id: "near", institutionId: "a", requirements: { minPasses: 1, passGrade: "E", required: [{ subject: "Mathematics", minGrade: "A*" }] } }),
-    makeCourse({ id: "hard", institutionId: "a", requirements: { minPasses: 9, passGrade: "A*", required: [] } }),
+    makeCourse({ id: "easy", institutionId: "b", requirements: { minSubjects: 1, required: [], gradeCounts: [] } }),
+    makeCourse({ id: "near", institutionId: "a", requirements: { minSubjects: 1, required: [{ subject: "Mathematics", minGrade: "A*" }], gradeCounts: [] } }),
+    makeCourse({ id: "hard", institutionId: "a", requirements: fiveCs({ gradeCounts: [{ grade: "A*", count: 9 }] }) }),
   ];
 
   it("splits eligible and almost eligible courses", () => {
@@ -136,14 +139,60 @@ describe("filters and grouping", () => {
   });
 });
 
+/** Real programmes checked against the wording of their official prospectus. */
+describe("official requirements", () => {
+  const byId = (id: string) => {
+    const c = courses.find((x) => x.id === id);
+    if (!c) throw new Error(`missing course ${id}`);
+    return c;
+  };
+
+  it("NUL BSc: B Maths, C science, D English, C in two others, D in the rest", () => {
+    const bsc = byId("nul-bsc-general");
+    const ok = results({ Mathematics: "B", "Physical Science": "C", "English Language": "D", Geography: "C", Sesotho: "C", History: "D" });
+    expect(evaluateCourse(ok, bsc).status).toBe("eligible");
+    const mathsC = results({ Mathematics: "C", "Physical Science": "C", "English Language": "D", Geography: "C", Sesotho: "C", History: "D" });
+    expect(evaluateCourse(mathsC, bsc).gaps).toEqual([{ kind: "subject", subject: "Mathematics", required: "B", current: "C", steps: 1 }]);
+  });
+
+  it("NUL LL.B.: four Cs incl. English C, two Ds, APS ≤ 26", () => {
+    const llb = byId("nul-llb");
+    expect(evaluateCourse(results({ "English Language": "C", a: "C", b: "C", c: "C", d: "D", e: "D" }), llb).status).toBe("eligible");
+    expect(evaluateCourse(results({ "English Language": "D", a: "C", b: "C", c: "C", d: "C", e: "D" }), llb).status).not.toBe("eligible");
+  });
+
+  it("LP Diploma in Civil Engineering: C Maths, C Physical Science, D English", () => {
+    const civil = byId("lp-dip-civil-engineering");
+    const s = results({ Mathematics: "C", "Physical Science": "C", "English Language": "D", a: "E", b: "E", c: "E" });
+    expect(evaluateCourse(s, civil).status).toBe("eligible");
+  });
+
+  it("NHTC Diploma in General Nursing: C English, C Physical Science, D Maths", () => {
+    const nursing = byId("nhtc-dip-general-nursing");
+    expect(evaluateCourse(results({ "English Language": "C", "Physical Science": "C", Mathematics: "D" }), nursing).status).toBe("eligible");
+    expect(evaluateCourse(results({ "English Language": "D", "Physical Science": "C", Mathematics: "D" }), nursing).status).toBe("almost");
+  });
+
+  it("LCE Diploma in Education: three Cs and two Es including English", () => {
+    const dip = byId("lce-dip-education-primary");
+    expect(evaluateCourse(results({ "English Language": "E", a: "C", b: "C", c: "C", d: "E" }), dip).status).toBe("eligible");
+  });
+});
+
 describe("seed data", () => {
-  it("every course belongs to a known institution and uses valid grades", () => {
+  it("every course belongs to a known institution, uses valid grades and has a source", () => {
     const ids = new Set(institutions.map((i) => i.id));
     for (const c of courses) {
       expect(ids.has(c.institutionId), c.id).toBe(true);
-      expect(isGrade(c.requirements.passGrade)).toBe(true);
-      for (const r of c.requirements.required) expect(GRADES).toContain(r.minGrade);
+      expect(c.source.url, c.id).toMatch(/^https:\/\//);
+      expect(c.requirementsText.length, c.id).toBeGreaterThan(10);
+      for (const r of c.requirements?.required ?? []) expect(GRADES).toContain(r.minGrade);
+      for (const gc of c.requirements?.gradeCounts ?? []) expect(GRADES).toContain(gc.grade);
     }
+  });
+
+  it("course ids are unique", () => {
+    expect(new Set(courses.map((c) => c.id)).size).toBe(courses.length);
   });
 
   it("scholarships are well-formed and have sources", () => {
@@ -157,9 +206,5 @@ describe("seed data", () => {
       expect(s.lastChecked, s.id).toMatch(/^\d{4}-\d{2}-\d{2}$/);
       if (s.deadline) expect(s.deadline, s.id).toMatch(/^\d{4}-\d{2}-\d{2}$/);
     }
-  });
-
-  it("course ids are unique", () => {
-    expect(new Set(courses.map((c) => c.id)).size).toBe(courses.length);
   });
 });

@@ -42,6 +42,7 @@ describe("advisor prompt", () => {
     const { stable } = buildSystemPrompt(null);
     expect(stable).toContain("National University of Lesotho");
     expect(stable).toContain("NMDS");
-    expect(stable).toMatch(/confirm them with the institution/);
+    expect(stable).toMatch(/confirm with the institution/);
+    expect(stable).toMatch(/APS/);
   });
 });

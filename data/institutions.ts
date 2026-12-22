@@ -1,9 +1,8 @@
 import type { Institution } from "@/lib/types";
 
 /**
- * Seed data for institutions in Lesotho.
- * Anything with `verify: true` has NOT been confirmed against an official source.
- * Dates, fees and contacts change every year — check the institution's website.
+ * Institutions, with details taken from their official prospectuses and websites (see `sources`).
+ * Last checked: December 2026. `verify: true` = details could not be confirmed from an official source.
  */
 export const institutions: Institution[] = [
   {
@@ -13,28 +12,38 @@ export const institutions: Institution[] = [
     type: "University",
     location: "Roma, Maseru District",
     website: "https://www.nul.ls",
-    contacts: { phone: "+266 2234 0601", email: "info@nul.ls", address: "P.O. Roma 180, Lesotho" },
+    contacts: { phone: "+266 2234 0601", email: "info@nul.ls" },
     applicationDates: {
-      note: "Applications usually open in the second half of the year for study starting around August the next year. Check the NUL website for this year's dates.",
+      note: "NUL published its 2027/2028 application requirements and applications notice in December 2026 (see Downloads on nul.ls). You need two academic reference forms, certified results, ID and a passport photo.",
     },
-    fees: { summary: "Varies by faculty", note: "Many Basotho students are funded through the NMDS loan bursary." },
+    fees: {
+      summary: "Application fee: M350 (local), M450 (international)",
+      note: "Most local students are funded by the NMDS loan bursary, which has used a quota system since 2010. Tuition is in NUL's fee-structure circular on nul.ls.",
+    },
     description:
-      "Lesotho's oldest and largest public university, with faculties in agriculture, education, health sciences, humanities, law, science and technology, social sciences, and economic and management sciences.",
-    verify: true,
+      "Lesotho's national university, in Roma, with seven faculties — Agriculture, Education, Health Sciences, Humanities, Law, Science and Technology, and Social Sciences — and the Institute of Extra-Mural Studies (part-time programmes).",
+    sources: [
+      { label: "NUL Undergraduate Prospectus 2024/2025", url: "https://www.nul.ls/wp-content/uploads/2024/02/Printable-Undergraduate-PROSPECTUS-2024-2025.pdf" },
+      { label: "nul.ls", url: "https://www.nul.ls" },
+    ],
+    verify: false,
   },
   {
     id: "luct",
     name: "Limkokwing University of Creative Technology (Lesotho)",
     shortName: "Limkokwing",
     type: "University",
-    location: "Moshoeshoe Road, Maseru",
+    location: "Maseru",
     website: "https://limkokwing.net/lesotho-home",
-    contacts: {},
-    applicationDates: { note: "Intakes may happen more than once a year. Check with the university." },
-    fees: { summary: "Varies by programme", note: "Some programmes are sponsored through NMDS." },
+    contacts: { email: "registry@limkokwing.ac.ls" },
+    applicationDates: { note: "No application dates are published online. Contact the Registry for the next intake." },
+    fees: { summary: "Not published online" },
     description:
-      "A private university focused on creative and technology courses such as design, multimedia, IT, business and communication.",
-    verify: true,
+      "Private university. Its Lesotho campus offers diplomas and degrees in communication and media, business, tourism and hospitality, design, fashion, ICT and architecture.",
+    programmesNote:
+      "Programme names come from Limkokwing's Lesotho website. Entry requirements and durations are not published online, so Khanya can't check whether you qualify — contact the Registry.",
+    sources: [{ label: "Limkokwing Lesotho website", url: "https://limkokwing.net/lesotho-home" }],
+    verify: false,
   },
   {
     id: "lp",
@@ -43,12 +52,22 @@ export const institutions: Institution[] = [
     type: "Polytechnic",
     location: "Maseru",
     website: "https://www.lp.ac.ls",
-    contacts: {},
-    applicationDates: { note: "Applications usually open late in the year. Check the LP website." },
-    fees: { summary: "Varies by programme" },
+    contacts: { phone: "+266 2232 2851", email: "admissions@lp.ac.ls", address: "P.O. Box 16, Maseru 100" },
+    applicationDates: {
+      closes: "31 March 2026 (for the July/August 2026/2027 intake)",
+      note: "Apply BOTH online (lp.academiaerp.com/signup) AND with the paper form from lp.ac.ls or the campus — applications on only one platform are not considered. The academic year starts in July/August.",
+    },
+    fees: {
+      summary: "Application fee M330 · Registration M760 (new students)",
+      note: "Tuition per year (2026): degrees M40,491.93; engineering technician and commercial diplomas M20,670; Hospitality/Tourism M26,748; certificates M20,670.",
+    },
     description:
-      "Lesotho's main technical and vocational institution, offering engineering, built environment, ICT and business programmes at certificate, diploma and degree level.",
-    verify: true,
+      "Lesotho's main polytechnic: four schools (Enterprise and Management; Engineering and Technology; the Built Environment; the Artisan Training Institute) offering 23 full-time programmes.",
+    sources: [
+      { label: "Lerotholi Polytechnic Prospectus 2026", url: "https://www.lp.ac.ls/wp-content/uploads/2026/01/2026-LP-PROSPECTUS.pdf" },
+      { label: "Prospectus 2023/2024 (contacts)", url: "https://www.lp.ac.ls/wp-content/uploads/2023/02/2023_LP_PROSPECTUS.pdf" },
+    ],
+    verify: false,
   },
   {
     id: "botho",
@@ -58,10 +77,12 @@ export const institutions: Institution[] = [
     location: "Maseru",
     website: "https://www.bothouniversity.com",
     contacts: {},
-    applicationDates: { note: "Several intakes per year. Check with the university." },
-    fees: { summary: "Varies by programme" },
-    description:
-      "A private university offering programmes in computing, business, accounting, health and hospitality, with campuses in Botswana, Lesotho and other countries.",
+    applicationDates: { note: "Not available online — contact Botho University's Lesotho campus." },
+    fees: { summary: "Not available online" },
+    description: "Private university with campuses in Botswana and other countries, including Lesotho.",
+    programmesNote:
+      "Botho's website could not be read, so Khanya has no programme list or entry requirements for the Lesotho campus yet. Contact Botho directly.",
+    sources: [{ label: "bothouniversity.com", url: "https://www.bothouniversity.com" }],
     verify: true,
   },
   {
@@ -69,25 +90,35 @@ export const institutions: Institution[] = [
     name: "Lesotho College of Education",
     shortName: "LCE",
     type: "College",
-    location: "Thetsane, Maseru (also a campus in Thaba-Tseka)",
+    location: "Maseru",
     website: "https://www.lce.ac.ls",
-    contacts: { phone: "+266 2231 2721", email: "info@lce.ac.ls" },
-    applicationDates: { note: "Check the college website or local notices for application dates." },
-    fees: { summary: "Varies by programme" },
-    description: "The main college for training primary and secondary school teachers in Lesotho.",
-    verify: true,
+    contacts: { phone: "+266 2231 2721 · WhatsApp 5922 7059", email: "admissions@lce.ac.ls" },
+    applicationDates: { note: "No application dates are published on the website. Contact LCE admissions." },
+    fees: {
+      summary: "Published as PDFs on lce.ac.ls",
+      note: "LCE publishes separate 2026/27 fee structures for diploma and bachelor programmes on its 'Study at LCE' page.",
+    },
+    description:
+      "Lesotho's teacher-training college: B.Ed. degrees in Primary and in Preschool & Foundation Phase education, Diplomas in Education, and open and distance learning programmes.",
+    sources: [
+      { label: "LCE Programmes Brochure 2026", url: "https://www.lce.ac.ls/Docs/2026/Brochure%20LCE.pdf" },
+      { label: "lce.ac.ls", url: "https://www.lce.ac.ls" },
+    ],
+    verify: false,
   },
   {
     id: "lac",
     name: "Lesotho Agricultural College",
     shortName: "LAC",
     type: "College",
-    location: "Maseru (also a campus in Leribe)",
+    location: "Maseru",
     website: "",
     contacts: {},
-    applicationDates: { note: "Check with the college for application dates." },
-    fees: { summary: "Varies by programme" },
-    description: "Trains students in agriculture, animal production, forestry and related fields.",
+    applicationDates: { note: "Not available online — contact the college." },
+    fees: { summary: "Not available online" },
+    description: "Agricultural college. NUL's prospectus notes that its Diploma in Agricultural Education is offered jointly with LAC.",
+    programmesNote: "No official website or prospectus was found online, so Khanya can't list LAC's programmes yet. Contact the college directly.",
+    sources: [{ label: "NUL Undergraduate Prospectus 2024/2025 (joint diploma)", url: "https://www.nul.ls/wp-content/uploads/2024/02/Printable-Undergraduate-PROSPECTUS-2024-2025.pdf" }],
     verify: true,
   },
   {
@@ -95,13 +126,18 @@ export const institutions: Institution[] = [
     name: "National Health Training College",
     shortName: "NHTC",
     type: "College",
-    location: "Maseru",
+    location: "Botsabelo, Lepereng, Maseru",
     website: "https://www.nhtc.ac.ls",
-    contacts: {},
-    applicationDates: { note: "Check with the college or the Ministry of Health for application dates." },
-    fees: { summary: "Varies by programme" },
-    description: "Trains health workers such as nurses, pharmacy technicians, laboratory technicians and environmental health officers.",
-    verify: true,
+    contacts: { phone: "+266 2221 4500", email: "nhtc.admin@org.ls", address: "Private Bag A189, Maseru 100" },
+    applicationDates: { note: "No dates are published — NHTC asks applicants to confirm the current intake calendar with Admissions." },
+    fees: { summary: "Application fee: M200 (national applicants), M400 (international)" },
+    description:
+      "Ministry of Health college training nurses, nursing assistants, pharmacy technicians, laboratory scientists, environmental health officers, dental therapists and auxiliary social workers.",
+    sources: [
+      { label: "NHTC admissions page", url: "https://www.nhtc.ac.ls/admissions" },
+      { label: "NHTC programmes", url: "https://www.nhtc.ac.ls/programmes" },
+    ],
+    verify: false,
   },
   {
     id: "idm",
@@ -110,11 +146,15 @@ export const institutions: Institution[] = [
     type: "Institute",
     location: "Maseru",
     website: "https://www.idmbls.com/lesotho-campus",
-    contacts: {},
-    applicationDates: { note: "Check with the institute for intake dates." },
-    fees: { summary: "Varies by programme" },
-    description: "Offers certificate and diploma programmes in management, accounting, information systems and related fields.",
-    verify: true,
+    contacts: { phone: "+266 2231 2868", email: "admissions@idmbls.ac.ls" },
+    applicationDates: { note: "Apply with the online form on idmbls.com (choose 'Lesotho Campus'). No current dates are published." },
+    fees: { summary: "Not published online" },
+    description:
+      "Regional institute with campuses in Botswana, Lesotho and Eswatini, offering certificates, diplomas and degrees in management, accounting, IT, public health and more.",
+    programmesNote:
+      "IDM lists programmes for all its campuses together and its per-course entry requirements could not be read, so Khanya doesn't list IDM programmes yet. See IDM's Lesotho campus page.",
+    sources: [{ label: "IDM Lesotho campus page", url: "https://www.idmbls.com/lesotho-campus" }],
+    verify: false,
   },
   {
     id: "cas",
@@ -123,11 +163,19 @@ export const institutions: Institution[] = [
     type: "Institute",
     location: "Maseru",
     website: "https://cas.ac.ls",
-    contacts: {},
-    applicationDates: { note: "Check with the centre for intake dates." },
-    fees: { summary: "Varies by programme" },
-    description: "Specialises in accounting and finance training, including professional accounting qualifications.",
-    verify: true,
+    contacts: { phone: "+266 2231 4257", email: "info@cas.ac.ls" },
+    applicationDates: {
+      opens: "February",
+      closes: "March",
+      note: "BAFS applications run February to March each year (classes start in July). The CAT certificate starts in January and June.",
+    },
+    fees: { summary: "Not published online" },
+    description: "Accounting college offering the Bachelor of Arts in Financial Services (BAFS), the CAT certificate, and professional ACCA, CIMA and CIPFA programmes.",
+    sources: [
+      { label: "CAS — BAFS page", url: "https://cas.ac.ls/bachelor-of-arts-in-financial-services-bafs/" },
+      { label: "CAS programme list", url: "https://cas.ac.ls/cas-program-list/" },
+    ],
+    verify: false,
   },
   {
     id: "mac",
@@ -137,9 +185,11 @@ export const institutions: Institution[] = [
     location: "Mapoteng, Berea District",
     website: "",
     contacts: {},
-    applicationDates: { note: "Check with the college for application dates." },
-    fees: { summary: "Varies by programme" },
-    description: "A church-run college known for nursing and midwifery training, linked to Maluti Adventist Hospital.",
+    applicationDates: { note: "Not available online — contact the college." },
+    fees: { summary: "Not available online" },
+    description: "College in Mapoteng.",
+    programmesNote: "No official website or prospectus was found online, so Khanya can't list programmes yet. Contact the college directly.",
+    sources: [],
     verify: true,
   },
   {
@@ -150,9 +200,11 @@ export const institutions: Institution[] = [
     location: "Morija, Maseru District",
     website: "",
     contacts: {},
-    applicationDates: { note: "Check with the college for application dates." },
-    fees: { summary: "Varies by programme" },
-    description: "A nursing school linked to Scott Hospital in Morija.",
+    applicationDates: { note: "Not available online — contact the college." },
+    fees: { summary: "Not available online" },
+    description: "Nursing college in Morija.",
+    programmesNote: "No official website or prospectus was found online, so Khanya can't list programmes yet. Contact the college directly.",
+    sources: [],
     verify: true,
   },
 ];

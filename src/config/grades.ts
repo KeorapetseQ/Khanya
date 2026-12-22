@@ -38,6 +38,23 @@ export const GRADE_PERCENT: Record<Grade, number> = {
   U: 0,
 };
 
+/**
+ * NUL Admission Points Score (APS) scale, from the NUL Undergraduate Prospectus 2024/2025 (section 1.12.2).
+ * APS = sum over the best six subjects. LOWER is better (e.g. "APS not exceeding 26").
+ * U is not on NUL's table; it is given 9 so it never helps.
+ */
+export const APS_POINTS: Record<Grade, number> = {
+  "A*": 1,
+  A: 2,
+  B: 3,
+  C: 4,
+  D: 5,
+  E: 6,
+  F: 7,
+  G: 8,
+  U: 9,
+};
+
 /** A "credit" in LGCSE is usually a grade C or better. */
 export const CREDIT_GRADE: Grade = "C";
 
@@ -54,10 +71,14 @@ export const ALMOST_MAX_GAPS = 2;
 
 /** Ranking weights (they are re-balanced automatically when no interests are given). */
 export const RANKING_WEIGHTS = {
-  exceed: 0.4, // how far above the minimum requirements the student is
-  keySubjects: 0.35, // how strong the student is in the course's key subjects
+  exceed: 0.25, // how far above the minimum requirements the student is
+  keySubjects: 0.3, // how strong the student is in the course's key subjects
   interests: 0.25, // how well the course matches the student's stated interests
+  level: 0.2, // level of qualification: a strong student should see degrees before certificates
 };
+
+/** Score (0..1) for each qualification level, used by the "level" part of the ranking. */
+export const LEVEL_SCORE = { Degree: 1, Diploma: 0.6, Certificate: 0.3 } as const;
 
 export const TOP_N = 5;
 

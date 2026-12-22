@@ -15,11 +15,13 @@ export const LGCSE_SUBJECTS = [
   "Literature in English",
   "Accounting",
   "Business Studies",
+  "Commerce",
   "Economics",
   "Computer Studies",
   "Design and Technology",
   "Art and Design",
   "Food and Nutrition",
+  "Home Economics",
   "Fashion and Fabrics",
   "Travel and Tourism",
   "French",
@@ -29,5 +31,5 @@ export const LGCSE_SUBJECTS = [
 
 /** Groups used in course requirements ("any science", etc.). */
 export const SCIENCES = ["Physical Science", "Biology", "Combined Science"];
-export const COMMERCIALS = ["Accounting", "Business Studies", "Economics"];
+export const COMMERCIALS = ["Accounting", "Business Studies", "Economics", "Commerce"];
 export const HUMANITIES = ["History", "Geography", "Development Studies", "Religious Studies", "Literature in English", "Sesotho"];

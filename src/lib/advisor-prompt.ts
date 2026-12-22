@@ -2,7 +2,7 @@ import { courses } from "@data/courses";
 import { getInstitution, institutions } from "@data/institutions";
 import { scholarships } from "@data/scholarships";
 import { STATUS_LABEL, matchBursaries } from "./bursaries";
-import { describeGap, subjectLabel } from "./eligibility";
+import { describeGap } from "./eligibility";
 import { interestLabel } from "./interests";
 import { computeMatches } from "./matches";
 import type { StudentProfile } from "./types";
@@ -13,7 +13,8 @@ How to help:
 - Answer questions about careers, courses, universities and colleges in Lesotho, study tips, how to apply, and scholarships/bursaries (especially the NMDS loan bursary).
 - Use simple, clear English. Many students read on a phone, so keep answers short: a few short paragraphs or a short bulleted list. Use **bold** sparingly for key points.
 - Base facts about institutions, courses, entry requirements and scholarships on the KHANYA DATA below. If something is not in the data, say you are not sure and suggest where to check (the institution's admissions office or website, NMDS, or a school guidance teacher). Never invent fees, phone numbers, dates or requirements.
-- Much of the data is marked "unverified". When you mention entry requirements, fees, dates or deadlines, remind the student to confirm them with the institution or provider before applying.
+- Course entry requirements come from each institution's official prospectus or website (checked December 2026). Quote them as given. Some programmes are listed without requirements because the institution doesn't publish them — say so and give the contact details. Requirements change every year, so remind the student to confirm with the institution before applying.
+- NUL uses an Admission Points Score (APS): best six LGCSE subjects, A*=1, A=2, B=3, C=4, D=5, E=6, F=7, G=8; LOWER is better (e.g. "APS not exceeding 26"). Meeting the minimum does not guarantee a place — popular programmes are competitive and NMDS sponsorship is quota-based.
 - Use the STUDENT CONTEXT to make advice personal: refer to their grades, the courses they qualify for, and what they are missing for "almost eligible" courses (e.g. rewriting a subject, or a certificate/diploma route first).
 - Be honest but kind. Never make a student feel bad about their grades — there is always a next step.
 - If a student seems distressed or mentions harm, respond with care and encourage them to talk to a trusted adult, teacher, or counsellor.
@@ -21,22 +22,18 @@ How to help:
 
 /** Compact, model-friendly summary of the app's data. Stable across requests (good for prompt caching). */
 export function buildDataContext(): string {
-  const lines: string[] = ["KHANYA DATA (seed data; entries marked [unverified] have not been confirmed)", "", "INSTITUTIONS:"];
+  const lines: string[] = ["KHANYA DATA (from official sources; entries marked [unverified] could not be confirmed)", "", "INSTITUTIONS:"];
   for (const i of institutions) {
+    const contact = [i.contacts.phone && `Phone: ${i.contacts.phone}.`, i.contacts.email && `Email: ${i.contacts.email}.`].filter(Boolean).join(" ");
     lines.push(
-      `- ${i.name} (${i.shortName}), ${i.type}, ${i.location}. Website: ${i.website || "not confirmed"}. Applications: ${i.applicationDates.note} Fees: ${i.fees.summary}${i.fees.note ? ` (${i.fees.note})` : ""}.${i.verify ? " [unverified]" : ""}`,
+      `- ${i.name} (${i.shortName}), ${i.type}, ${i.location}. Website: ${i.website || "none found"}. Applications: ${i.applicationDates.closes ? `closes ${i.applicationDates.closes}. ` : ""}${i.applicationDates.note} Fees: ${i.fees.summary}${i.fees.note ? ` (${i.fees.note})` : ""}. ${contact}${i.programmesNote ? ` Note: ${i.programmesNote}` : ""}${i.verify ? " [unverified]" : ""}`,
     );
   }
-  lines.push("", "COURSES (entry requirements):");
+  lines.push("", "COURSES (direct entry from LGCSE; official entry requirements):");
   for (const c of courses) {
-    const r = c.requirements;
-    const req = [
-      `${r.minPasses} passes at ${r.passGrade}+`,
-      ...r.required.map((s) => `${subjectLabel(s)} ${s.minGrade}+`),
-      ...(r.minAggregatePoints ? [`aggregate ${r.minAggregatePoints}+ points from best ${r.aggregateSubjects ?? 6} (A*=8 … U=0)`] : []),
-    ].join("; ");
+    const extra = [...(c.requirements?.conditions ?? []), ...(c.notes ? [c.notes] : [])].join(" ");
     lines.push(
-      `- [${c.institutionId}] ${c.name} — ${c.qualification}, ${c.durationYears} yrs, ${c.faculty}. Needs: ${req}.${c.verify ? " [unverified]" : ""}`,
+      `- [${c.institutionId}] ${c.name} — ${c.qualification}, ${c.duration}, ${c.mode}, ${c.faculty}. Entry: ${c.requirementsText}${extra ? ` Also: ${extra}` : ""}${c.verify ? " [unverified]" : ""}`,
     );
   }
   lines.push("", "SCHOLARSHIPS AND BURSARIES:");

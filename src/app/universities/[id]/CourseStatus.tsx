@@ -9,6 +9,9 @@ export function CourseStatus({ course }: { course: Course }) {
   const profile = useStudentProfile();
   if (!profile || profile.results.length === 0) return null;
   const e = evaluateCourse(profile.results, course);
+  if (e.status === "unknown") {
+    return <span className="rounded-full bg-surface-2 px-2.5 py-1 text-xs font-medium text-muted">Requirements not published</span>;
+  }
   if (e.status === "eligible") {
     return <span className="rounded-full bg-green-100 px-2.5 py-1 text-xs font-semibold text-green-800 dark:bg-leaf-500/15 dark:text-leaf-400">✓ You qualify</span>;
   }

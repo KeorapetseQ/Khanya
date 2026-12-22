@@ -7,8 +7,8 @@ import { getInstitution, institutions } from "@data/institutions";
 import { coursesForInstitution } from "@data/courses";
 import { images, institutionVisual } from "@/config/images";
 import { InstitutionCover } from "@/components/InstitutionCover";
-import { requirementSummary } from "@/components/CourseCard";
-import { Card, Container, Pill, VerifyBadge } from "@/components/ui";
+import { CourseFinePrint, CourseMeta, requirementSummary } from "@/components/CourseCard";
+import { Card, Container, VerifyBadge } from "@/components/ui";
 import { Reveal } from "@/components/motion";
 import { CourseStatus } from "./CourseStatus";
 
@@ -123,9 +123,19 @@ async function UniversityDetail({ params }: { params: Promise<{ id: string }> })
 
         <section aria-labelledby="courses">
           <h2 id="courses" className="font-display text-3xl font-extrabold text-fg">
-            Courses <span className="text-muted">({list.length})</span>
+            Courses for school leavers <span className="text-muted">({list.length})</span>
           </h2>
-          <p className="mt-2 text-muted">If you have entered your results, each course shows whether you qualify.</p>
+          {list.length > 0 && (
+            <p className="mt-2 text-muted">
+              Programmes you can enter straight from LGCSE, with the entry requirements the institution publishes. If you
+              have entered your results, each course shows whether you qualify.
+            </p>
+          )}
+          {inst.programmesNote && (
+            <Card className="mt-4 border-amber-300/60 bg-amber-50/60 dark:border-amber-400/25 dark:bg-amber-400/5">
+              <p className="text-sm text-fg">{inst.programmesNote}</p>
+            </Card>
+          )}
           {faculties.map((f) => (
             <Reveal key={f} className="mt-8">
               <h3 className="mb-3 text-sm font-bold uppercase tracking-wider text-brand-600 dark:text-sun-300">{f}</h3>
@@ -138,24 +148,36 @@ async function UniversityDetail({ params }: { params: Promise<{ id: string }> })
                         <h4 className="font-bold text-fg">{c.name}</h4>
                         <CourseStatus course={c} />
                       </div>
-                      <div className="mt-2 flex flex-wrap gap-1.5">
-                        <Pill tone="brand">{c.qualification}</Pill>
-                        <Pill>
-                          {c.durationYears} {c.durationYears === 1 ? "year" : "years"}
-                        </Pill>
-                        <VerifyBadge show={c.verify} />
-                      </div>
+                      <CourseMeta course={c} />
                       <p className="mt-3 text-sm text-muted">
                         <span className="font-semibold text-fg">Entry requirements: </span>
                         {requirementSummary(c)}
                       </p>
-                      {c.notes && <p className="mt-1 text-sm text-muted">{c.notes}</p>}
+                      <CourseFinePrint course={c} />
                     </li>
                   ))}
               </ul>
             </Reveal>
           ))}
         </section>
+
+        {inst.sources.length > 0 && (
+          <section aria-labelledby="sources" className="text-sm text-muted">
+            <h2 id="sources" className="font-semibold text-fg">
+              Where this information comes from
+            </h2>
+            <ul className="mt-2 list-disc space-y-1 pl-5">
+              {inst.sources.map((src) => (
+                <li key={src.url}>
+                  <a href={src.url} target="_blank" rel="noopener noreferrer" className="underline hover:text-fg">
+                    {src.label}
+                  </a>
+                </li>
+              ))}
+            </ul>
+            <p className="mt-2">Last checked December 2026. Requirements change every year — always confirm with the institution.</p>
+          </section>
+        )}
       </Container>
     </>
   );

@@ -104,52 +104,75 @@ tests/                     Unit tests
 
 All types live in [`src/lib/types.ts`](src/lib/types.ts).
 
-**Institution**: `id`, `name`, `shortName`, `type`, `location`, `website`, `contacts { phone, email, address }`, `applicationDates { opens, closes, note }`, `fees { summary, note }`, `description`, `verify`
+**Institution**: `id`, `name`, `shortName`, `type`, `location`, `website`, `contacts { phone, email, address }`, `applicationDates { opens, closes, note }`, `fees { summary, note }`, `description`, `programmesNote`, `sources[]`, `verify`
 
-**Course**: `id`, `institutionId`, `name`, `faculty`, `durationYears`, `qualification` (Certificate / Diploma / Degree), `requirements`, `keySubjects`, `interests`, `verify`, `notes`
+**Course**: `id`, `institutionId`, `name`, `faculty`, `qualification` (Certificate / Diploma / Degree), `duration` (as stated, e.g. "4 years", "15 months"), `mode` (Full-time / Part-time / Distance learning), `requirements`, `requirementsText` (the official rule in plain words), `keySubjects`, `interests`, `source`, `verify`, `notes`
 
-**Entry requirements**:
+**Entry requirements** — written to match the institution's own wording. Example: NUL's BSc ("B or better in Mathematics; C or better in Biology or Physical Science; D or better in English; C in two other subjects; D in the rest"):
 
 ```ts
 {
-  minPasses: 5,              // at least 5 subjects...
-  passGrade: "C",            // ...at grade C or better
+  minSubjects: 6,                                   // "sat for a minimum of six subjects"
   required: [
-    { subject: "English Language", minGrade: "C" },
-    { subject: ["Physical Science", "Combined Science"], minGrade: "C" }, // any one of these
+    { subject: "Mathematics", minGrade: "B" },
+    { subject: ["Biology", "Physical Science", "Combined Science"], minGrade: "C" }, // any one
+    { subject: "English Language", minGrade: "D" },
   ],
-  minAggregatePoints: 34,    // optional: total points of the best N subjects
-  aggregateSubjects: 6,
+  gradeCounts: [
+    { grade: "C", count: 4, excluding: ["English Language"] }, // Maths + science + "two other subjects"
+    { grade: "D", count: 6 },                                  // "D in the remaining subjects"
+  ],
+  maxAPS: 26,          // optional: NUL Admission Points Score limit (lower is better)
+  conditions: [ ... ], // things Khanya can't check: portfolio, interview, psychometric test, ranking
 }
 ```
 
+`requirements: null` means the institution does not publish requirements online (e.g. Limkokwing Lesotho). Those programmes are listed but never matched.
+
 **Scholarship**: `id`, `name`, `provider`, `type` (Lesotho Government / Company / Foundation / NGO / Foreign government), `studyLocation`, `status` (open / annual / paused), `eligibility[]`, `coverage[]`, `deadline` (ISO date or `null`), `deadlineNote`, `howToApply`, `contact`, `link`, `sources[]`, `lastChecked`, `verify`
+
+### Where the data comes from (checked December 2026)
+
+| Institution | Source | Programmes |
+| ----------- | ------ | ---------- |
+| National University of Lesotho | [Undergraduate Prospectus 2024/2025](https://www.nul.ls/wp-content/uploads/2024/02/Printable-Undergraduate-PROSPECTUS-2024-2025.pdf) + faculty pages on nul.ls | 42 direct-entry programmes |
+| Lerotholi Polytechnic | [Prospectus 2026](https://www.lp.ac.ls/wp-content/uploads/2026/01/2026-LP-PROSPECTUS.pdf) | 23 programmes |
+| Lesotho College of Education | [Programmes Brochure 2026](https://www.lce.ac.ls/Docs/2026/Brochure%20LCE.pdf) | 8 programmes |
+| National Health Training College | Programme pages on [nhtc.ac.ls](https://www.nhtc.ac.ls/programmes) | 7 pre-service programmes |
+| Centre for Accounting Studies | [BAFS](https://cas.ac.ls/bachelor-of-arts-in-financial-services-bafs/) and [CAT](https://cas.ac.ls/course/certified-accounting-certificate-cat/) pages | 2 programmes |
+| Limkokwing (Lesotho) | [Lesotho website](https://limkokwing.net/lesotho-home) | 29 programmes, **no published requirements** (not matched) |
+| Botho, IDM, LAC, Maluti, Scott | Nothing usable published online | Not listed — the site says to contact them |
+
+Only programmes a school leaver can enter **directly with LGCSE** are included. Programmes that need a prior diploma or degree, work experience or professional registration, and postgraduate programmes, are left out.
 
 ### The `verify` flag
 
-Every record has a `verify` field. `true` means the information **has not been confirmed** against an official source. The app shows a "Please verify" badge next to these. **All institutions and courses are still marked `verify: true`**. Before a public launch, check each against the official prospectus or website, update it, and set `verify: false`. Most scholarships have been checked against official sources (`verify: false`); the India and China entries are still marked for checking.
+`verify: true` means a detail could not be confirmed from an official source, and the app shows a "Please verify" badge. Courses taken from prospectuses are `verify: false`. Botho, LAC, Maluti and Scott are still marked for checking, as are the India and China scholarships. Requirements change every year — update the data when new prospectuses come out.
 
 ## How matching works
 
 ### Grade points
 
-Grades are mapped to points in [`src/config/grades.ts`](src/config/grades.ts):
+Grades are mapped to points in [`src/config/grades.ts`](src/config/grades.ts) (used for ranking):
 
 | A* | A | B | C | D | E | F | G | U |
 |----|---|---|---|---|---|---|---|---|
 | 8  | 7 | 6 | 5 | 4 | 3 | 2 | 1 | 0 |
 
-Change the numbers there and the whole app updates.
+NUL's **Admission Points Score (APS)** uses its own scale from the prospectus (section 1.12.2): A\*=1, A=2, B=3, C=4, D=5, E=6, F=7, G=8, added up over the best six subjects — **lower is better** (e.g. "APS not exceeding 26").
 
 ### Eligibility
 
 For each course, the engine ([`src/lib/eligibility.ts`](src/lib/eligibility.ts)) checks:
 
-1. the number of subjects at the pass grade or better
-2. each required subject and its minimum grade (alternatives allowed)
-3. the minimum aggregate points, if the course has one
+1. the number of LGCSE subjects written
+2. each required subject and its minimum grade (alternatives allowed, e.g. "Biology or Physical Science")
+3. each subject count, e.g. "C or better in 4 subjects" (optionally not counting some subjects)
+4. the NUL APS limit, if the programme has one
 
 A course is **eligible** if all checks pass. It is **almost eligible** if the student misses by at most 2 grade steps in total, across at most 2 requirements, and has taken all the required subjects. These limits are set in `grades.ts`.
+
+Conditions that grades can't show (portfolio, interview, psychometric test, ranking/competition, NMDS sponsorship rules) are shown on the course card. **Meeting the minimum does not guarantee a place.**
 
 ### Ranking (top 5)
 

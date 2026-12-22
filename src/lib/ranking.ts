@@ -4,8 +4,9 @@
  * score = exceed      (how far above the minimum requirements the student is)
  *       + keySubjects (how strong the student is in the course's key subjects)
  *       + interests   (match with the student's stated interests, if any)
+ *       + level       (degree > diploma > certificate, so strong students see degrees first)
  */
-import { GRADE_POINTS, RANKING_WEIGHTS, TOP_N } from "@/config/grades";
+import { GRADE_POINTS, LEVEL_SCORE, RANKING_WEIGHTS, TOP_N } from "@/config/grades";
 import { bestGradeFor, bestGrades, type CourseEvaluation } from "./eligibility";
 import type { Interest, StudentResult } from "./types";
 
@@ -13,6 +14,7 @@ export interface ScoreBreakdown {
   exceed: number; // 0..1
   keySubjects: number; // 0..1
   interests: number | null; // 0..1, null when the student gave no interests
+  level: number; // 0..1, from the qualification level
 }
 
 export interface RankedCourse extends CourseEvaluation {
@@ -25,8 +27,9 @@ const MAX_POINTS = Math.max(...Object.values(GRADE_POINTS));
 /** 0..1: average of how far each requirement is exceeded (3 grade steps above = full marks). */
 export function exceedScore(evaluation: CourseEvaluation): number {
   const parts: number[] = evaluation.surplus.subjects.map((s) => Math.min(1, s / 3));
-  parts.push(Math.min(1, evaluation.surplus.passes / 3));
-  if (evaluation.surplus.aggregate !== null) parts.push(Math.min(1, evaluation.surplus.aggregate / 8));
+  for (const c of evaluation.surplus.counts) parts.push(Math.min(1, c / 3));
+  if (evaluation.surplus.aps !== null) parts.push(Math.min(1, evaluation.surplus.aps / 8));
+  if (parts.length === 0) return 0;
   return parts.reduce((a, b) => a + b, 0) / parts.length;
 }
 
@@ -35,7 +38,7 @@ export function keySubjectScore(results: StudentResult[], evaluation: CourseEval
   const grades = bestGrades(results);
   const keys = evaluation.course.keySubjects.length
     ? evaluation.course.keySubjects.map((k) => k.split("|"))
-    : evaluation.course.requirements.required.map((r) => (Array.isArray(r.subject) ? r.subject : [r.subject]));
+    : (evaluation.course.requirements?.required ?? []).map((r) => (Array.isArray(r.subject) ? r.subject : [r.subject]));
   if (keys.length === 0) return 0.5;
   const total = keys.reduce((sum, options) => {
     const g = bestGradeFor(grades, options);
@@ -62,15 +65,14 @@ export function scoreCourse(
     exceed: exceedScore(evaluation),
     keySubjects: keySubjectScore(results, evaluation),
     interests: interestScore(interests, evaluation),
+    level: LEVEL_SCORE[evaluation.course.qualification],
   };
   const w = RANKING_WEIGHTS;
-  let score: number;
-  if (breakdown.interests === null) {
-    const total = w.exceed + w.keySubjects;
-    score = (w.exceed * breakdown.exceed + w.keySubjects * breakdown.keySubjects) / total;
-  } else {
-    score = w.exceed * breakdown.exceed + w.keySubjects * breakdown.keySubjects + w.interests * breakdown.interests;
-  }
+  const base = w.exceed * breakdown.exceed + w.keySubjects * breakdown.keySubjects + w.level * breakdown.level;
+  const score =
+    breakdown.interests === null
+      ? base / (w.exceed + w.keySubjects + w.level) // no interests given: re-balance the other parts
+      : base + w.interests * breakdown.interests;
   return { ...evaluation, score: Math.round(score * 1000) / 10, breakdown };
 }
 

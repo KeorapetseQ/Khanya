@@ -33,30 +33,60 @@ export interface SubjectRequirement {
   minGrade: Grade;
 }
 
+/**
+ * "At least `count` subjects at `grade` or better" (cumulative: a B also counts as a C).
+ * `excluding` leaves subjects out of the count, e.g. when a prospectus says
+ * "D in English … and C in two OTHER subjects".
+ */
+export interface GradeCount {
+  grade: Grade;
+  count: number;
+  excluding?: string[];
+}
+
+/**
+ * Entry requirements exactly as an institution publishes them, in a form Khanya can check.
+ * Rules that can't be checked from grades (portfolio, interview, test…) go in `conditions`.
+ */
 export interface EntryRequirements {
-  /** Minimum number of subjects passed at `passGrade` or better. */
-  minPasses: number;
-  passGrade: Grade;
+  /** Number of LGCSE subjects the applicant must have written. */
+  minSubjects: number;
+  /** Specific subjects with minimum grades. */
   required: SubjectRequirement[];
-  /** Minimum total points of the best `aggregateSubjects` subjects, if used. */
-  minAggregatePoints?: number;
-  aggregateSubjects?: number;
+  gradeCounts: GradeCount[];
+  /** NUL Admission Points Score limit (best six subjects, A*=1 … G=8; LOWER is better). */
+  maxAPS?: number;
+  /** Conditions Khanya cannot check, shown to the student. */
+  conditions?: string[];
 }
 
 export type QualificationType = "Certificate" | "Diploma" | "Degree";
+export type StudyMode = "Full-time" | "Part-time" | "Distance learning" | "Not stated";
+
+export interface Source {
+  label: string;
+  url: string;
+}
 
 export interface Course {
   id: string;
   institutionId: string;
   name: string;
   faculty: string;
-  durationYears: number;
+  /** As stated by the institution, e.g. "4 years", "15 months", or "Not stated". */
+  duration: string;
   qualification: QualificationType;
-  requirements: EntryRequirements;
-  /** Subjects most important for success in this course (used for ranking). */
+  mode: StudyMode;
+  /** null = the institution does not publish entry requirements online; not matched. */
+  requirements: EntryRequirements | null;
+  /** The official requirement in plain words (shown to students). */
+  requirementsText: string;
+  /** Subjects most important for success in this course (used for ranking only). */
   keySubjects: string[];
   interests: Interest[];
-  /** true = details not yet confirmed against an official source. */
+  /** Where these details come from. */
+  source: Source;
+  /** true = some details could not be confirmed from an official source. */
   verify: boolean;
   notes?: string;
 }
@@ -72,6 +102,9 @@ export interface Institution {
   applicationDates: { opens?: string; closes?: string; note: string };
   fees: { summary: string; note?: string };
   description: string;
+  /** Shown when Khanya has no (or only some) programmes for this institution. */
+  programmesNote?: string;
+  sources: Source[];
   verify: boolean;
 }
 
