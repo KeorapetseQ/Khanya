@@ -58,8 +58,8 @@ export const institutions: Institution[] = [
     website: "https://www.lp.ac.ls",
     contacts: { phone: "+266 2232 2851", email: "admissions@lp.ac.ls", address: "P.O. Box 16, Maseru 100" },
     applicationDates: {
-      closes: "31 March 2026 (for the July/August 2026/2027 intake)",
-      note: "Apply BOTH online (lp.academiaerp.com/signup) AND with the paper form from lp.ac.ls or the campus — applications on only one platform are not considered. The academic year starts in July/August.",
+      closes: "Not yet announced for 2027/2028 (last intake closed 31 March 2026)",
+      note: "LP had not published a 2027 prospectus as of 22 December 2026 — the 2026 one appeared in late January 2026, so check lp.ac.ls in January. Under the 2026 rules you apply BOTH online (lp.academiaerp.com/signup) AND with the paper form from lp.ac.ls or the campus — applications on only one platform are not considered. The academic year starts in July/August.",
     },
     fees: {
       summary: "Application fee M330 · Registration M760 (new students)",
@@ -120,9 +120,13 @@ export const institutions: Institution[] = [
     contacts: {},
     applicationDates: { note: "Not available online — contact the college." },
     fees: { summary: "Not available online" },
-    description: "Agricultural college. NUL's prospectus notes that its Diploma in Agricultural Education is offered jointly with LAC.",
+    description:
+      "Government agricultural college under the Ministry of Agriculture, Food Security and Nutrition. In September 2023 the Ministry said LAC had reopened first-year applications after pausing them because the college did not yet meet Council on Higher Education (CHE) accreditation requirements. NUL's 2024/2025 prospectus noted a Diploma in Agricultural Education offered jointly with LAC.",
     programmesNote: "No official website or prospectus was found online, so Khanya can't list LAC's programmes yet. Contact the college directly.",
-    sources: [{ label: "NUL Undergraduate Prospectus 2024/2025 (joint diploma)", url: "https://www.nul.ls/wp-content/uploads/2024/02/Printable-Undergraduate-PROSPECTUS-2024-2025.pdf" }],
+    sources: [
+      { label: "LENA (Lesotho News Agency), 6 Sep 2023: applications reopened", url: "https://www.lena.gov.ls/efforts-to-resuscitated-lac-underway/" },
+      { label: "NUL Undergraduate Prospectus 2024/2025 (joint diploma)", url: "https://www.nul.ls/wp-content/uploads/2024/02/Printable-Undergraduate-PROSPECTUS-2024-2025.pdf" },
+    ],
     verify: true,
   },
   {
